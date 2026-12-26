@@ -1,4 +1,4 @@
-﻿TWRPG Damage Meter  -  version v23 (2026-12-26)
+﻿TWRPG Damage Meter  -  version v1.0.0 (2026-12-26)
 ===============================================
 Shows who did how much damage on the end-game bosses of TWRPG (Duke, Gaia, Arcane Construct, Styrix,
 Kamael) and why it was that high. Also works on the Training Dummy.
@@ -72,7 +72,7 @@ Good to know
   - Unofficial, made by a player. Whether you may use it on a platform is up to that platform's rules.
 
 
-TWRPG 傷害統計  -  版本 v23（2026-12-26）
+TWRPG 傷害統計  -  版本 v1.0.0（2026-12-26）
 =========================================
 顯示 TWRPG 終局首領（爵、土、馬、判官、大天使）戰鬥中每個人打了多少傷害，以及為什麼這麼高。也可用在訓練木樁。
 

@@ -27,7 +27,7 @@
 
 ## 2. 安裝
 
-1. 從[發佈頁面](../../../releases/latest)下載 `TWRPGBossDamage_v23.zip`。
+1. 從[發佈頁面](../../../releases/latest)下載 `TWRPGBossDamage_v1.0.0.zip`。
 2. 在 zip 上按右鍵 → **解壓縮全部** → **解壓縮**。不要直接在 zip 裡操作。
 3. **關閉魔獸。**
 4. 把 `TWRPGBossDamage.mix` 複製到 Warcraft III 資料夾，放在 `Game.dll` 旁邊。如果已經有名稱相似的舊檔案，請刪除舊的，只能有一個。

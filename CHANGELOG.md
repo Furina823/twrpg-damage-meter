@@ -1,14 +1,15 @@
 # Changes
 
-## v23 (2026-12-26), first public version
+## 1.0.0 (2026-12-26)
 
-- **Save fights: On / Off.** Off keeps nothing on your computer: no history, no report.
-- One section for all buffs: who gave it, on whom, when it was on, and what it was worth. Choose the whole team or one hero, and one giver.
-- Debuffs on the boss can be shown for one hero only.
-- A simple and a detailed view of buffs and debuffs.
-- Equipment of the whole team, a block for each hero.
-- Two heroes of the same class are numbered (Lightseeker 1, Lightseeker 2).
-- Tidier columns; the class beside every player.
-- Fixed: in the middle of a game, the bonus an item puts on hits (Ordius +14%) could be counted under "Skills and passives" instead of the item.
+The first public version.
 
-Earlier versions were only used privately. `NOTES.txt` in the zip lists them.
+- Records the fights against Duke Lazarus, Gaia, Arcane Construct, Styrix and Kamael with their adds, and the Training Dummy.
+- Damage by player, by phase and over time. Click a phase, or two points on the graph, and every section shows only that part.
+- Damage breakdown: every skill, item and summon, with its type and crits.
+- Damage composition: how much came from equipment, from yourself, from buffs of teammates and from debuffs on the boss.
+- Equipment of one hero or the whole team, and what each item added.
+- Buffs and debuffs: who gave them, on whom, when they were on and what they were worth.
+- Two heroes of the same class are kept apart and numbered.
+- **Save fights: On / Off.** Off keeps nothing on your computer.
+- English and Traditional Chinese, light and dark.

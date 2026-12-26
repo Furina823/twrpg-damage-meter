@@ -1,4 +1,4 @@
-// tables taken over from v16 (generated once; edit by hand if the map changes)
+// tables read from the map (generated once; edit by hand if the map changes)
 static const char kIni[] =
 "; TWRPG boss phases for TWRPGBossDamage.mix\r\n"
 "; Lives = how many lives the boss has (the kill counts when the last one dies).\r\n"

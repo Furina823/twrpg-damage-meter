@@ -4,6 +4,8 @@ Shows who did how much damage on the end-game bosses of **TWRPG** (Warcraft III 
 
 [繁體中文](README.zh-TW.md) · [Guide for beginners](docs/GUIDE.md) · [How it works](docs/HOW-IT-WORKS.md) · [Making a release](docs/RELEASING.md)
 
+**[Try it in your browser](https://furina823.github.io/twrpg-damage-meter/)** with a recorded Kamael fight. Nothing to install.
+
 ![The meter with a recorded Kamael fight](docs/images/meter.png)
 
 ## Two parts
@@ -17,7 +19,7 @@ Both work without internet. Nothing is uploaded anywhere.
 
 ## Quick start
 
-1. Download `TWRPGBossDamage_v23.zip` from [Releases](../../releases/latest) and unzip it.
+1. Download `TWRPGBossDamage_v1.0.0.zip` from [Releases](../../releases/latest) and unzip it.
 2. Close Warcraft III. Copy `TWRPGBossDamage.mix` into your Warcraft III folder, the one with `Game.dll` in it.
 3. Start Warcraft III, then open `TWRPG_Damage_Meter.html` in Chrome or Edge, click **Open folder…** and choose the Warcraft III folder.
 4. Hit the Training Dummy. Your damage appears on the page.
@@ -28,7 +30,7 @@ Never done something like this? The [guide for beginners](docs/GUIDE.md) goes th
 
 ## For moderators and developers
 
-`docs/index.html` is an interactive page that explains everything: the meter with a real fight to try, one hit followed step by step, every place in the game it touches, the files it writes, a checker for the `.mix` you were given, limits and memory use. Download it (it's also attached to the release as `How_it_works.html`) and open it in a browser. It works offline.
+The [interactive page](https://furina823.github.io/twrpg-damage-meter/) explains everything: the meter with a real fight to try, one hit followed step by step, every place in the game it touches, the files it writes, a checker for the `.mix` you were given, limits and memory use. It also works offline: it's attached to the release as `How_it_works.html`.
 
 In short:
 
@@ -63,6 +65,10 @@ It records the damage of everybody in the match, and the files hold their names.
 | `tools` | `anonymise.py` (names out of a recording), `build_site.py` (makes `docs/index.html`), `release.py` (makes the zip) |
 
 The tables in `src/recorder/*.h` (names, formulas, which effect belongs to which item) were read from the script of map 0.78g. The scripts that made them, and the map itself, are not included.
+
+## Licence
+
+[MIT](LICENSE): use, change and share it freely, as long as the licence text stays with it. It covers the code, the page and the texts of this project. TWRPG with its names, texts and formulas belongs to its makers, and Warcraft III to Blizzard Entertainment.
 
 ---
 

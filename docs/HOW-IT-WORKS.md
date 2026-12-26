@@ -1,6 +1,6 @@
 # How it works
 
-For moderators and developers. The same with pictures and a fight to try: `docs/index.html` (`How_it_works.html` on the release page).
+For moderators and developers. The same with pictures and a fight to try: the [interactive page](https://furina823.github.io/twrpg-damage-meter/), also on the release page as `How_it_works.html`.
 
 - [Reading or hooking?](#reading-or-hooking)
 - [What it changes in the running game](#what-it-changes-in-the-running-game)
@@ -108,7 +108,7 @@ Warcraft III is a 32-bit program: it can use 4 GB at most, and much of the engin
 | Disk | about 200 KB for each saved fight | The files of 244 real fights. Nothing with Save fights off |
 | The page in the browser | 4 MB, or 10 MB with 244 saved fights | Chrome, memory of the page itself without what the browser needs anyway |
 
-All measured on one computer with version 23. Yours will differ a little.
+All measured on one computer. Yours will differ a little.
 
 ## Limits
 

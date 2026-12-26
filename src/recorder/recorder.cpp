@@ -12,7 +12,7 @@
 #include "names.h"
 #include "shared.h"
 typedef unsigned char u8; typedef unsigned short u16; typedef unsigned int u32;
-#define VERSION "v23"
+#define VERSION "v1.0.0"
 static u8* g_game; static char g_dir[MAX_PATH]; static CRITICAL_SECTION g_cs; static DWORD g_main;
 static bool g_dirty = true; struct Lock { Lock() { EnterCriticalSection(&g_cs); } ~Lock() { LeaveCriticalSection(&g_cs); } };
 static bool Bad(const void* p, size_t n) { if ((u32)p < 0x10000) return true; __try { volatile u8 a = *(const u8*)p; a = ((const u8*)p)[n - 1]; } __except (1) { return true; } return false; }
@@ -469,14 +469,14 @@ static u32 RecItem(int e) { int t = e ? A(Bar, e) : 0; int u = t > 0 ? A(UY, t) 
 
 // the running script functions -> item
 struct CodePos { u32* at; u32 item, pas; const char* name; short frm; }; static CodePos* g_code; static int g_ncode, g_capcode; static u32* g_codeBase; static void* g_eng[8]; struct TrigItem { int trig; u32 item, pas; const char* fn; }; static TrigItem g_trig[16384];
-// The item whose handler hangs on a trigger, noted once, when the script adds the handler. Up to v22 a trigger had one fixed place out of 4096, and a later trigger with the same place pushed it out:
+// The item whose handler hangs on a trigger, noted once, when the script adds the handler. Before, a trigger had one fixed place out of 4096, and a later trigger with the same place pushed it out:
 // in the middle of a game a hero's Ordius lost its +14 % to "Skills and passives". Now the next free place is taken; nothing is ever emptied, so a search may stop at the first empty one
 static TrigItem* TrigAt(int t, bool add)
 {
     if (!t) return 0; const u32 M = Count(g_trig) - 1, h = (u32)t * 0x9E3779B1u >> 18; for (u32 i = 0; i <= 256; i++) { TrigItem& e = g_trig[(h + i) & M]; if (e.trig == t) return &e; if (!e.trig) return add ? &e : 0; }
     static bool said; if (add && !said) { said = true; Log("table of item handlers is full here: an old one is replaced"); } return add ? &g_trig[h] : 0;
 }
-#ifdef TRIGTEST         // how often the table of v22 would have lost an item's handler
+#ifdef TRIGTEST         // how often the table before would have lost an item's handler
 static void TrigOld(int t, const TrigItem& now) { static TrigItem old[4096]; static void* vm; static int n, lost; if (vm != g_vm) { vm = g_vm; memset(old, 0, sizeof old); n = lost = 0; } TrigItem& e = old[(u32)t * 0x9E3779B1u >> 20]; n++; if (e.trig && e.trig != t) { lost++; if (e.item) { char id[8]; Id4(e.item, id); Log("TRIGTEST: v22 loses %s %s (trigger %X) to %X after %d handlers, %d lost so far", id, e.fn ? e.fn : "?", e.trig, t, n, lost); } } e = now; }
 #endif
 template<class T> static int Walk(u8* tab, T fn)      // all entries of an engine hash table

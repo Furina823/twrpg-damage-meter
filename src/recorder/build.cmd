@@ -14,6 +14,6 @@ rem /pathmap: the compiler mixes the name of the folder into its result. With th
 set D=
 set O=TWRPGBossDamage
 if "%1"=="debug" set D=/DDEBUGLOG& set O=TWRPGBossDamage_debug
-cl /nologo /utf-8 /O2 /MT /W3 /wd4996 /wd4244 /wd4267 /wd4731 /wd4838 /wd4309 /LD /GS- /EHs-c- /std:c++17 /Brepro /experimental:deterministic "/pathmap:%~dp0=E:\TWRPG Mods\TWRPGBossDamage\src\\" %D% recorder.cpp /Fo:build\r.obj /Fe:build\r.dll /link /DYNAMICBASE /NXCOMPAT /OPT:REF /Brepro user32.lib || exit /b 1
+cl /nologo /utf-8 /O2 /MT /W3 /wd4996 /wd4244 /wd4267 /wd4731 /wd4838 /wd4309 /LD /GS- /EHs-c- /std:c++17 /Brepro /experimental:deterministic "/pathmap:%~dp0=TWRPGBossDamage\src\\" %D% recorder.cpp /Fo:build\r.obj /Fe:build\r.dll /link /DYNAMICBASE /NXCOMPAT /OPT:REF /Brepro user32.lib || exit /b 1
 copy /y build\r.dll build\%O%.mix >nul
 certutil -hashfile build\%O%.mix SHA256

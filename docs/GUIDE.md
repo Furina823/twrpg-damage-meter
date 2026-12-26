@@ -27,7 +27,7 @@ You need no knowledge of computers beyond copying a file. It takes about five mi
 
 ## 2. Install
 
-1. Download `TWRPGBossDamage_v23.zip` from the [release page](../../../releases/latest).
+1. Download `TWRPGBossDamage_v1.0.0.zip` from the [release page](../../../releases/latest).
 2. Right-click the zip, choose **Extract All**, then **Extract**. Don't work inside the zip itself.
 3. **Close Warcraft III.**
 4. Copy `TWRPGBossDamage.mix` into the Warcraft III folder, next to `Game.dll`. If an older one with a similar name is there, delete the old one. There may only be one.

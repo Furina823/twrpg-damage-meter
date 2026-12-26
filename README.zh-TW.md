@@ -4,6 +4,8 @@
 
 [English](README.md) · [新手教學](docs/GUIDE.zh-TW.md) · [運作方式（英文）](docs/HOW-IT-WORKS.md)
 
+**[在瀏覽器裡直接試用](https://furina823.github.io/twrpg-damage-meter/)**：一場錄好的大天使戰鬥，不需要安裝。
+
 ![顯示一場大天使戰鬥的統計頁面](docs/images/meter.png)
 
 ## 兩個部分
@@ -17,7 +19,7 @@
 
 ## 快速開始
 
-1. 從 [Releases](../../releases/latest) 下載 `TWRPGBossDamage_v23.zip` 並解壓縮。
+1. 從 [Releases](../../releases/latest) 下載 `TWRPGBossDamage_v1.0.0.zip` 並解壓縮。
 2. 關閉魔獸，把 `TWRPGBossDamage.mix` 複製到 Warcraft III 資料夾（裡面有 `Game.dll` 的那一個）。
 3. 啟動魔獸，再用 Chrome 或 Edge 打開 `TWRPG_Damage_Meter.html`，點**開啟資料夾…**，選擇 Warcraft III 資料夾。
 4. 打一下訓練木樁，傷害就會出現在頁面上。
@@ -28,7 +30,7 @@
 
 ## 給管理員和開發者
 
-`docs/index.html` 是一個互動頁面，說明所有細節：可試用的真實戰鬥、一次攻擊的完整過程、它在遊戲裡碰到的每個位置、寫入的檔案、檢查 `.mix` 的工具、限制和記憶體用量。下載後用瀏覽器打開即可（發佈頁面也附有 `How_it_works.html`），可離線使用，右上角可切換中文。
+[互動頁面](https://furina823.github.io/twrpg-damage-meter/)說明所有細節：可試用的真實戰鬥、一次攻擊的完整過程、它在遊戲裡碰到的每個位置、寫入的檔案、檢查 `.mix` 的工具、限制和記憶體用量。右上角可切換中文。也可離線使用：發佈頁面附有 `How_it_works.html`。
 
 重點：
 
@@ -44,6 +46,10 @@
 - 記錄爵、土、馬、判官、大天使和訓練木樁。
 - 即時連接需要電腦上的 Chrome、Edge 或其他 Chromium 瀏覽器。
 - 魔獸不能放在 `C:\Program Files`：瀏覽器不允許開啟裡面的資料夾。
+
+## 授權
+
+[MIT](LICENSE)：可以自由使用、修改和分享，只要保留授權文字。授權範圍是這個專案的程式碼、頁面和文字。TWRPG 的名稱、文字和公式屬於其作者，Warcraft III 屬於 Blizzard Entertainment。
 
 ## 隱私
 
