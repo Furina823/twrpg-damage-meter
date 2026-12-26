@@ -1,5 +1,10 @@
 # Changes
 
+## 1.0.1 (2026-12-26)
+
+- **Fixed: the switch "Save fights: On / Off" was missing on the page.** Chrome and Edge hide `.ini` files from pages, and the setting was in one. It now has its own file, `TWRPG_BossDamage_settings.txt`. If you had set `SaveHistory=0` in the `.ini`, it is taken over.
+- You need both files, the new `.mix` and the new page. Your saved fights stay.
+
 ## 1.0.0 (2026-12-26)
 
 The first public version.

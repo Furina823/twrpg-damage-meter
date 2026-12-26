@@ -2104,7 +2104,7 @@
 
   // ---- storage of the recorder's folder, and clearing the whole history ----
   const REPORT = 'TWRPG_BossDamage_report.txt';
-  const INI = 'TWRPGBossPhases.ini';
+  const INI = 'TWRPG_BossDamage_settings.txt';
   let store = null, clrAsk = false, clrBusy = false, saveOn = true;       // store: {file name: bytes}
   const mb = b => b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : b >= 1024 ? Math.round(b / 1024) + ' KB' : b + ' B';
   async function readStore() {

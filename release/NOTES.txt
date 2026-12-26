@@ -1,4 +1,4 @@
-﻿TWRPG Damage Meter - how it works (notes)  -  v1.0.0, 2026-12-26
+﻿TWRPG Damage Meter - how it works (notes)  -  v1.0.1, 2026-12-26
 ===============================================================
 
 How it gets into the game
@@ -16,8 +16,9 @@ How it gets into the game
     it does nothing.
 
 Not saving fights
-  - Page: "Save fights: Off" under the recent games. Or SaveHistory=0 in TWRPGBossPhases.ini. The recorder looks
-    at the setting every 2 seconds, so it also works while the game runs.
+  - Page: "Save fights: Off" under the recent games. Or SaveHistory=0 in TWRPG_BossDamage_settings.txt.
+    The recorder makes this file when Warcraft starts and looks at it every 2 seconds, so it also works while the
+    game runs.
   - Off: no line in the history, no text report. The live file still has to exist, because the page reads it; it
     holds the fights of this Warcraft session and is emptied when Warcraft closes.
 
@@ -151,7 +152,9 @@ Training Dummy
     memory; nothing is written to the history or the report.
 
 Version
-  1.0.0, the first public version.
+  1.0.1: the "Save fights" switch was missing on the page. Chrome and Edge hide .ini files from pages, so the
+         setting now has its own .txt file. Nothing else changed.
+  1.0.0: the first public version.
 
 Memory, speed, stability (measured 2026-12-26)
   - Memory of Warcraft below 2 GB: 10 MB, or 12 MB with a long history (7.7 MB of it are the recorder file
@@ -171,7 +174,7 @@ Limits
   - Only players running the .mix see the meter, but they record everyone's damage.
 
 
-TWRPG 傷害統計 - 運作方式說明（v1.0.0，2026-12-26）
+TWRPG 傷害統計 - 運作方式說明（v1.0.1，2026-12-26）
 ===============================================
 
 它如何進入遊戲
@@ -186,8 +189,8 @@ TWRPG 傷害統計 - 運作方式說明（v1.0.0，2026-12-26）
   - 掛鉤之前會先檢查 Game.dll 是否為 1.28.5.7680，以及程式碼是否符合預期；不符合就什麼都不做。
 
 不保存戰鬥
-  - 頁面：最近遊戲下方的「保存戰鬥：關」，或在 TWRPGBossPhases.ini 設定 SaveHistory=0。記錄器每 2 秒檢查一次設定，
-    所以遊戲進行中也能切換。
+  - 頁面：最近遊戲下方的「保存戰鬥：關」，或在 TWRPG_BossDamage_settings.txt 設定 SaveHistory=0。
+    記錄器在魔獸啟動時建立這個檔案，每 2 秒檢查一次，所以遊戲進行中也能切換。
   - 關閉時：不寫入歷史，也沒有文字報告。即時檔案仍需存在，因為頁面要讀取它；它只包含這次魔獸執行期間的戰鬥，
     並在魔獸關閉時清空。
 
@@ -283,7 +286,9 @@ TWRPG 傷害統計 - 運作方式說明（v1.0.0，2026-12-26）
     本局最多保留 20 次練習，只在記憶體中；不會寫入歷史記錄或報告。
 
 版本
-  1.0.0，第一個公開版本。
+  1.0.1：頁面上看不到「保存戰鬥」開關。Chrome 和 Edge 不讓頁面看到 .ini 檔案，所以這個設定改放在獨立的 .txt 檔案。
+         其他都沒有改變。
+  1.0.0：第一個公開版本。
 
 記憶體、速度與穩定性（2026-12-26 測量）
   - Warcraft 在 2 GB 以下的記憶體：10 MB，記錄很多時 12 MB（其中 7.7 MB 是記錄器檔案和它的表格）。2 GB 以上：每場戰鬥 8 MB，

@@ -5,7 +5,7 @@ For whoever looks after this repository. The commands are for PowerShell, in the
 ## A new version, step by step
 
 1. **Build.** `src\recorder\build.cmd`, if the recorder changed.
-2. **Test it in the game.** At least: Training Dummy, a boss, leave the game and start another one, *Save fights* off and on.
+2. **Test it in the game.** At least: Training Dummy, a boss, leave the game and start another one, *Save fights* off and on **with the page in a real Chrome window**: Chrome hides `.ini`, `.cfg` and some other files of a folder from pages, a test with a stand-in folder does not show that.
 3. **Write down what changed** in `CHANGELOG.md`, and set the version in `docs/numbers.json`, `src/recorder/recorder.cpp` (`VERSION`), `release/README.txt` and `release/NOTES.txt`, and the name of the zip in the README and the guides.
 4. **Make the files.** This checks the texts, makes the zip, the checksums and the interactive page:
 
@@ -13,7 +13,7 @@ For whoever looks after this repository. The commands are for PowerShell, in the
    python tools/release.py
    ```
 
-   The result is in `dist\`: `TWRPGBossDamage_v1.0.0.zip`, `How_it_works.html`, `SHA256SUMS.txt`.
+   The result is in `dist\`: `TWRPGBossDamage_v1.0.1.zip`, `How_it_works.html`, `SHA256SUMS.txt`.
 5. **Look for names.** Nothing with the names of real players may be published. Recordings only go through `tools/anonymise.py`; pictures only show the sample fight.
 6. **Save the state and publish** (put your version in place of `v1.1.0`):
 

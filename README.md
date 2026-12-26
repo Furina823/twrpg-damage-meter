@@ -19,7 +19,7 @@ Both work without internet. Nothing is uploaded anywhere.
 
 ## Quick start
 
-1. Download `TWRPGBossDamage_v1.0.0.zip` from [Releases](../../releases/latest) and unzip it.
+1. Download `TWRPGBossDamage_v1.0.1.zip` from [Releases](../../releases/latest) and unzip it.
 2. Close Warcraft III. Copy `TWRPGBossDamage.mix` into your Warcraft III folder, the one with `Game.dll` in it.
 3. Start Warcraft III, then open `TWRPG_Damage_Meter.html` in Chrome or Edge, click **Open folder…** and choose the Warcraft III folder.
 4. Hit the Training Dummy. Your damage appears on the page.

@@ -1,4 +1,4 @@
-﻿TWRPG Damage Meter  -  version v1.0.0 (2026-12-26)
+﻿TWRPG Damage Meter  -  version v1.0.1 (2026-12-26)
 ===============================================
 Shows who did how much damage on the end-game bosses of TWRPG (Duke, Gaia, Arcane Construct, Styrix,
 Kamael) and why it was that high. Also works on the Training Dummy.
@@ -46,8 +46,8 @@ Don't want any history?
   Under the list of recent games click "Save fights: Off". Then nothing is kept: no history, no report.
   You still see the fights live, until you close Warcraft III. "Clear all history" beside it deletes what
   was saved before.
-  Without the page: open Warcraft III\TWRPGBossDamage\TWRPGBossPhases.ini with Notepad and set
-  SaveHistory=0.
+  Without the page: open Warcraft III\TWRPGBossDamage\TWRPG_BossDamage_settings.txt with Notepad and set
+  SaveHistory=0. The recorder makes this file when Warcraft starts.
 
 If something doesn't work
   - "it contains system files" when choosing the folder: Warcraft III is in "Program Files", see Install 2.
@@ -72,7 +72,7 @@ Good to know
   - Unofficial, made by a player. Whether you may use it on a platform is up to that platform's rules.
 
 
-TWRPG 傷害統計  -  版本 v1.0.0（2026-12-26）
+TWRPG 傷害統計  -  版本 v1.0.1（2026-12-26）
 =========================================
 顯示 TWRPG 終局首領（爵、土、馬、判官、大天使）戰鬥中每個人打了多少傷害，以及為什麼這麼高。也可用在訓練木樁。
 
@@ -115,7 +115,8 @@ TWRPG 傷害統計  -  版本 v1.0.0（2026-12-26）
 不想保存任何記錄？
   在最近遊戲列表下方點「保存戰鬥：關」。這樣就不會保存任何東西：沒有歷史，也沒有報告。
   戰鬥仍會即時顯示，直到你關閉魔獸。旁邊的「清除全部記錄」會刪除之前保存的內容。
-  不用頁面也可以：用記事本打開 Warcraft III\TWRPGBossDamage\TWRPGBossPhases.ini，把 SaveHistory 改成 0。
+  不用頁面也可以：用記事本打開 Warcraft III\TWRPGBossDamage\TWRPG_BossDamage_settings.txt，
+  把 SaveHistory 改成 0。這個檔案在魔獸啟動時由記錄器建立。
 
 遇到問題
   - 選資料夾時出現「包含系統檔案」：魔獸放在「Program Files」裡，請看安裝第 2 步。

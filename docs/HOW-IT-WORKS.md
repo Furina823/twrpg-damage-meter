@@ -55,7 +55,8 @@ Everything is in `Warcraft III\TWRPGBossDamage`.
 | `TWRPG_BossDamage_history.jsonl` | every finished fight, one line of JSON each | about 200 KB a fight | not written |
 | `TWRPG_BossDamage_report.txt` | the same as short text | about 8 KB a fight | not written |
 | `TWRPG_BossDamage_live.json` | the running fight and the newest ones, for the page | up to 1.6 MB, rewritten in place | written, emptied when Warcraft III closes |
-| `TWRPGBossPhases.ini` | settings | 2 KB | written |
+| `TWRPG_BossDamage_settings.txt` | *Save fights* on or off | under 1 KB | written |
+| `TWRPGBossPhases.ini` | bosses and phases | 2 KB | written |
 
 If a new version needs other settings, the old settings file is kept as `TWRPGBossPhases.ini.old`. Files of very old versions that lie directly in the game folder are moved into this folder.
 

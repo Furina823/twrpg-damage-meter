@@ -19,7 +19,7 @@
 
 ## 快速開始
 
-1. 從 [Releases](../../releases/latest) 下載 `TWRPGBossDamage_v1.0.0.zip` 並解壓縮。
+1. 從 [Releases](../../releases/latest) 下載 `TWRPGBossDamage_v1.0.1.zip` 並解壓縮。
 2. 關閉魔獸，把 `TWRPGBossDamage.mix` 複製到 Warcraft III 資料夾（裡面有 `Game.dll` 的那一個）。
 3. 啟動魔獸，再用 Chrome 或 Edge 打開 `TWRPG_Damage_Meter.html`，點**開啟資料夾…**，選擇 Warcraft III 資料夾。
 4. 打一下訓練木樁，傷害就會出現在頁面上。

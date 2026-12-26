@@ -12,7 +12,7 @@
 #include "names.h"
 #include "shared.h"
 typedef unsigned char u8; typedef unsigned short u16; typedef unsigned int u32;
-#define VERSION "v1.0.0"
+#define VERSION "v1.0.1"
 static u8* g_game; static char g_dir[MAX_PATH]; static CRITICAL_SECTION g_cs; static DWORD g_main;
 static bool g_dirty = true; struct Lock { Lock() { EnterCriticalSection(&g_cs); } ~Lock() { LeaveCriticalSection(&g_cs); } };
 static bool Bad(const void* p, size_t n) { if ((u32)p < 0x10000) return true; __try { volatile u8 a = *(const u8*)p; a = ((const u8*)p)[n - 1]; } __except (1) { return true; } return false; }
@@ -86,9 +86,12 @@ static Boss g_boss[NB] = { { "Duke Lazarus", { 'h08K', 'h08L' } }, { "Gaia", { '
 static int g_showDealt; static volatile bool g_save = true; static char n_script[64], n_source[96], n_item[96], n_timer[32], n_combat[32], n_stat[400];
 static int Types(const char* s, u32* o) { int n = 0; while (n < 6) { while (*s == ' ' || *s == ',') s++; if (strlen(s) < 4) break; o[n++] = Code4(s); s += 4; } return n; }
 static void AddUnit(int b, const char* name, const char* types) { Boss& B = g_boss[b]; if (B.nadd >= NA) return; strcpy(B.add[B.nadd].name, name); if (Types(types, B.add[B.nadd].type)) B.nadd++; }
-static void SaveSetting()          // [Options] SaveHistory=0: no history file, no report, and the live file is emptied when Warcraft closes. Looked at again when the file was changed (the page has a switch for it), never while the game closes
-{
-    char p[MAX_PATH + 40]; sprintf(p, "%sTWRPGBossPhases.ini", g_dir); WIN32_FILE_ATTRIBUTE_DATA a; static FILETIME was; static bool read; if (!GetFileAttributesExA(p, GetFileExInfoStandard, &a)) return; if (read && !CompareFileTime(&a.ftLastWriteTime, &was)) return;
+static void SaveSetting()          // SaveHistory=0 in TWRPG_BossDamage_settings.txt: no history file, no report, and the live file is emptied when Warcraft closes. Looked at again when the file was changed (the page has a switch for it), never while the game closes.
+{                                  // Its own .txt since 1.0.1: Chrome and Edge hide .ini files from pages (dangerous file type), so nobody ever saw the switch. Made once, when the recorder starts, with the value 1.0.0 had in the .ini
+    char p[MAX_PATH + 40]; sprintf(p, "%sTWRPG_BossDamage_settings.txt", g_dir); WIN32_FILE_ATTRIBUTE_DATA a; static FILETIME was; static bool read, made;
+    if (!made) { made = true; char q[MAX_PATH + 40], t[400]; sprintf(q, "%sTWRPGBossPhases.ini", g_dir); int v = GetPrivateProfileIntA("Options", "SaveHistory", 1, q) != 0;
+        HANDLE h = CreateFileA(p, GENERIC_WRITE, 0, 0, CREATE_NEW, 0, 0); if (h != INVALID_HANDLE_VALUE) { DWORD w; int n = sprintf(t, "; SaveHistory=1: every boss fight is saved. SaveHistory=0: nothing is kept, no history and no report;\r\n; fights are only shown live until Warcraft closes. Works at once. The page's \"Save fights\" switch writes it here.\r\n[Options]\r\nSaveHistory=%d\r\n", v); WriteFile(h, t, n, &w, 0); CloseHandle(h); } }
+    if (!GetFileAttributesExA(p, GetFileExInfoStandard, &a)) return; if (read && !CompareFileTime(&a.ftLastWriteTime, &was)) return;
     was = a.ftLastWriteTime; read = true; bool on = GetPrivateProfileIntA("Options", "SaveHistory", 1, p) != 0; if (on != g_save) { g_save = on; g_dirty = true; Log(on ? "fights are saved" : "fights are not saved (SaveHistory=0)"); }
 }
 static void LoadIni()

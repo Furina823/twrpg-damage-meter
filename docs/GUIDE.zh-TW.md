@@ -27,7 +27,7 @@
 
 ## 2. 安裝
 
-1. 從[發佈頁面](../../../releases/latest)下載 `TWRPGBossDamage_v1.0.0.zip`。
+1. 從[發佈頁面](../../../releases/latest)下載 `TWRPGBossDamage_v1.0.1.zip`。
 2. 在 zip 上按右鍵 → **解壓縮全部** → **解壓縮**。不要直接在 zip 裡操作。
 3. **關閉魔獸。**
 4. 把 `TWRPGBossDamage.mix` 複製到 Warcraft III 資料夾，放在 `Game.dll` 旁邊。如果已經有名稱相似的舊檔案，請刪除舊的，只能有一個。
@@ -101,7 +101,9 @@ Warcraft III
 
 隨時都能切換，遊戲中也可以。之前保存的戰鬥會留著；旁邊的**清除全部記錄…**可以刪除它們。
 
-不用頁面也可以：用記事本打開 `Warcraft III\TWRPGBossDamage\TWRPGBossPhases.ini`，把 `SaveHistory=1` 改成 `SaveHistory=0` 後儲存。
+看不到開關？頁面要先連接 Warcraft III 資料夾，而且魔獸要用 1.0.1 或更新的版本啟動過一次。1.0.0 沒有顯示這個開關。
+
+不用頁面也可以：用記事本打開 `Warcraft III\TWRPGBossDamage\TWRPG_BossDamage_settings.txt`，把 `SaveHistory=1` 改成 `SaveHistory=0` 後儲存。
 
 ## 7. 更新或移除
 

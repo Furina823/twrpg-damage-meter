@@ -27,7 +27,7 @@ You need no knowledge of computers beyond copying a file. It takes about five mi
 
 ## 2. Install
 
-1. Download `TWRPGBossDamage_v1.0.0.zip` from the [release page](../../../releases/latest).
+1. Download `TWRPGBossDamage_v1.0.1.zip` from the [release page](../../../releases/latest).
 2. Right-click the zip, choose **Extract All**, then **Extract**. Don't work inside the zip itself.
 3. **Close Warcraft III.**
 4. Copy `TWRPGBossDamage.mix` into the Warcraft III folder, next to `Game.dll`. If an older one with a similar name is there, delete the old one. There may only be one.
@@ -101,7 +101,9 @@ Under the list of recent games there is a switch, **Save fights: On / Off**.
 
 You can switch at any time, also in the middle of a game. Fights that were saved before stay where they are; **Clear all history…** beside the switch deletes them.
 
-Without the page: open `Warcraft III\TWRPGBossDamage\TWRPGBossPhases.ini` with Notepad, change `SaveHistory=1` to `SaveHistory=0` and save.
+No switch? It shows when the page is connected to your Warcraft III folder and Warcraft III was started once with version 1.0.1 or later. In 1.0.0 it was missing.
+
+Without the page: open `Warcraft III\TWRPGBossDamage\TWRPG_BossDamage_settings.txt` with Notepad, change `SaveHistory=1` to `SaveHistory=0` and save.
 
 ## 7. Update or remove
 
