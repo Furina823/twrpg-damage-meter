@@ -1,0 +1,310 @@
+﻿TWRPG Damage Meter - how it works (notes)  -  v23, 2026-12-26
+===============================================================
+
+How it gets into the game
+  - TWRPGBossDamage.mix is a 32-bit DLL. Warcraft III's own sound library (Mss32.dll) loads every .mix file in
+    the game folder at the start. No launcher, no injector, no change to any file of the game or the map.
+  - It hooks the game in memory: one entry in a function table (a unit takes damage) and seven functions that
+    the map's script calls (SetUnitState, GetUnitUserData, GetUnitAbilityLevel, TriggerEvaluate,
+    TriggerAddCondition, UnitAddAbility, UnitRemoveAbility). Each time it calls the original with the same
+    values and gives back the original result. All of it is gone when Warcraft closes.
+  - Everything else is reading: units, items the heroes wear, variables of the map's script, names, game time.
+  - It writes only its own files, in Warcraft III\TWRPGBossDamage.
+  - It never connects to the internet, presses keys, gives orders, shows hidden units, or changes anything in the
+    game. It doesn't hide itself.
+  - Before it hooks anything it checks that Game.dll is 1.28.5.7680 and that the code is what it expects. If not,
+    it does nothing.
+
+Not saving fights (v23)
+  - Page: "Save fights: Off" under the recent games. Or SaveHistory=0 in TWRPGBossPhases.ini. The recorder looks
+    at the setting every 2 seconds, so it also works while the game runs.
+  - Off: no line in the history, no text report. The live file still has to exist, because the page reads it; it
+    holds the fights of this Warcraft session and is emptied when Warcraft closes.
+
+What "damage" means here
+  - Damage = HP actually taken off the boss / add. Overkill and damage that hits a cap don't count,
+    so each kill adds up to the boss's real HP (more if the boss heals - healed HP has to be dealt again).
+  - Each boss/add hit is credited to the player who owns the unit that dealt it (summons and dummy units
+    count for their owner).
+  - Phases are split by the boss's HP %, and only go forward. A heal does not go back to an earlier phase.
+  - Kills and failed attempts are both saved. A failed attempt ends when the map resets the boss (v16+):
+    the map takes a boss out of combat 15 s after the last damage it took or dealt, so a wipe is closed
+    about 15 s after the last hit, and players back within the minute start a new attempt. If the map's
+    combat flag can't be read, it ends after 40 s with nobody attacking the boss or its adds (pausing the
+    game does not count). Leaving the game also ends it. Attempts where the boss
+    lost less than 1% of its HP (a stray hit) are not saved.
+
+Lethal / capped damage (all bosses)
+  - When a hit would push a boss past a phase cap (e.g. Styrix 90%, Kamael 50%), or would "kill" Sacred
+    Guardian, the map cancels the hit and sets the HP to the cap (or 1) itself. The game reports no
+    damage for that, so the recorder watches the map's own damage handling to find who dealt that hit,
+    and credits the HP removed to that player.
+  - In the debug log this shows as "(its damage source)". If the source can't be found it falls back to
+    the last player who hit that unit, shown as "(guess: last hitter)".
+  - The HP lock (several hits on a full-HP unit in the same instant) is shared between those hits in
+    proportion to each hit's size: totals are exact, the split between players is close but not exact.
+
+Duke Lazarus (爵)
+  Phases: Start 100-90 | Blood Baron Phase 90-75 | Servant of Blood Phase 75-50 |
+          Vampiric Phase 50-30 | End 30-0
+  Adds (separate records): Blood Baron, Servant of Blood, Vampiric Monstrosity, Spike
+  - Duke and Lord of Sacrifice Lazarus are the same fight. The switch keeps the kill going, however long
+    the Blood Dome takes.
+  - Blood Dome (75-50): if the boss heals back up (e.g. to 100%), everything dealt until 50% still counts
+    as "Servant of Blood Phase".
+  - Big damage during the dome: damage is placed by HP, so whatever goes below 50% counts as Vampiric
+    Phase and below 30% as End (e.g. down to the 1 HP lock = mostly End).
+  - End (30-0) before the shield is broken: hits do no damage, but attacking the boss still keeps the
+    fight alive: the map keeps the boss in combat, so the attempt doesn't end.
+
+Gaia (土)
+  Phases: Start 100-80 | After Lift 80-50 | After Mini game 50-20 | 2nd Lift 20-3 | End 3-0
+  Adds (separate records): Large Spirit Bomb, Spirit Bomb, Life Sucker, Venom Spitter
+  - At 20% Gaia heals to about 50-60% with full mana. "2nd Lift" runs from the 20% cap until Gaia's
+    mana reaches 0; damage dealt during that wait counts here. When the mana runs out, "End" starts
+    and lasts until the kill. This one follows mana, not HP, so the heal doesn't mix up the phases.
+  - "After Mini game" includes killing the 2nd Large Spirit Bomb (the bomb's own damage is in its add
+    record).
+  - Other phases follow the boss's HP %. With very strong DPS the boss can skip past a mechanic, so a
+    phase can look short, empty or merged with the next one - expected.
+
+Damage types (Breakdown, below the graph)
+  - TWRPG deals every hit to the game as one type and keeps the real one (physical / magic / pure)
+    in its own script. The recorder reads it there for each hit, together with "basic attack" and
+    "crit". It's the same split as the game's Power Recorder.
+  - "Other" = damage that didn't go through the map's damage system, or the type couldn't be read.
+  - Fights recorded before v12 have no type data.
+  - Damage by source (v13): the skill / item / summon / basic attack of each hit, read from the map
+    like its own -r2 list. An effect set off by a skill (e.g. Embrace of Death on Lightseeker Q) is
+    its own source with its own type. Fights recorded before v13 have no source data.
+  - Items (v15+): the map doesn't name item damage (its -r2 shows it as 기타 피해, and counts some item
+    hits as basic attacks). The recorder looks at which map functions were running when the hit was
+    made and checks them against a list of the map's functions that belong to one item (built from the
+    0.78g map). Item hits the map flags as attacks now count under the item too (v15e): Ordius 6/6
+    explosion, Exsolus Absolute Mark, Ancient Hourglass extra strikes. Hits an item hands to the map's
+    shared delayed-hit timer (Heaven's Fist, Ring of Divine Winds) can't be traced yet and count as
+    basic attacks (the v15f attempt was removed in v16f: it crashed the game).
+    Code an item shares with the items it's crafted from (its lower versions) belongs to the top item
+    of that recipe chain (v16g): this traces e.g. Animus orbs, Soul Breath ice shards and the Astral
+    Fury meteor. Which version the hero really holds is read from its inventory (v16h), so e.g.
+    Sanguis shows as Sanguis and Animus as Animus. Astral Fury's
+    empowered attack hits go through the shared delayed-hit timer and stay basic attacks.
+    "Other damage" is what's left: class passives and effects shared by several items. A new map
+    version needs a new list.
+  - Bonuses that make another hit stronger (e.g. Ordius stacks: +14% on each hit on the marked
+    target; Primal Shard frost: +8 x Int on a skill hit) are part of that hit. Since v16i the
+    recorder measures them: when an item's on-hit effect raises the hit's amount, that share of the
+    hit is the item's bonus. The page shows it inside the boosted skill / attack ("Bonus in skills",
+    like the map's -r2) or under the item ("Bonus to items"). Damage an item deals itself (e.g. the
+    Ordius 6/6 explosion, the Primal Shard active) always shows under the item.
+
+Where the damage came from (v19)
+  - A hit starts from the skill's formula, e.g. "0.7 x attack power + 5 x main stat". The formulas are read
+    from the map's script; for every hit the recorder sees which script function dealt it.
+  - The hero's main stat, attack power, HP and mana are traced to the items and buffs that gave them. In the
+    test matches at least 98.5% was traced for every player; the rest counts as the hero's own main stat.
+  - After that the map raises the hit step by step: the hero's bonuses, on-hit effects, the crit, then what
+    the boss takes extra or resists. The recorder rebuilds every hit from these numbers and compares it
+    with the real one.
+  - Crits: a hero has no crit chance of their own (a little comes from Agi) and crits for 2x. So a crit is
+    shared between whoever gives the crit chance and whoever gives extra crit damage. A skill that always
+    crits keeps its crit.
+  - Only reading: nothing in the game is changed, so nobody gets a desync.
+  - Debuffs on the boss and buffs from others count in full: what would be missing without them. What is
+    left is shared among items, main stat and passives by their strength. All parts always add up to the
+    damage done.
+  - "Extra damage" answers another question: how much would be missing if only this one were gone and
+    everything else stayed. Bonuses multiply each other, so these numbers are larger than the shares and can
+    add up to more than the total.
+  - Players are kept apart by their slot, not by class. Two heroes of one class get a number (Lightseeker 1,
+    Lightseeker 2). The same buff from both only restarts its time in the map; it counts for whoever cast it
+    last. A debuff that an item causes without a caster is credited only if one hero alone wears the item.
+  - Skill damage bonuses add up with each other. Skill amplification, total damage and damage taken multiply.
+  - A hit that an item makes itself (e.g. Soul Rend) counts partly for the item and partly for the stats and
+    buffs that made it that strong.
+  - An item effect on a hero who doesn't wear the item is an aura: it counts as a buff from the player who
+    wears it.
+  - If several bonuses of the same type don't stack in the map, only the largest gets the damage, and its
+    extra damage is only the difference to the next one, which would step in.
+  - The boss's own damage reduction is already taken off.
+  - A skill's damage is often fixed when it is cast; the stats are read when it hits. If a buff came or went
+    in between, its share can be slightly off.
+  - Buffs that don't change the damage are not listed. Times are checked four times a second.
+
+Damage over time and picked ranges (v16)
+  - Every 2 s of a fight (less often in very long fights) the recorder saves each player's damage, and
+    their damage by type and by source. The page uses this for the graph and for a range picked on it.
+    Amounts are kept in thousands, so a source under ~1,000 damage in a range may not show.
+  - The graph ends at the last hit (v16d); the wait after it isn't drawn.
+
+Colour of each skill / item (v16e)
+  - The recorder saves each source's damage by type and crit, so every skill and item bar shows its own
+    physical / magic / pure split. For fights recorded before v16e the page takes each skill's / item's
+    split from newer fights where it was recorded; one never seen in a v16e fight stays grey.
+
+Failed attempts (v16b)
+  - The map has a combat flag per unit: on while the unit takes or deals damage, off 15 s after the last
+    damage, and then the map resets the boss. The recorder reads that flag: when it goes off and nobody
+    has hit the boss or its adds for 10 s, the attempt ends as "NOT KILLED (boss reset)". Before v16b it
+    waited 40 s, so a team back quickly could land in the old attempt.
+
+Training Dummy (v16c)
+  - Unit "Training Dummy" (in town and in each training room). Each dummy hit by players is its own
+    session, ending 10 s after the last hit. Up to 20 sessions are kept for the current game only, in
+    memory; nothing is written to the history or the report.
+
+Versions
+  v12 damage types · v13 damage sources · v15 item damage · v15e more items traced · v16 breakdown
+  over time · v16b boss reset ends a failed attempt · v16c Training Dummy · v16d graph fix ·
+  v16e each source's damage type · v16f crash fix (Kamael) · v16g items shared along a recipe chain · v16h the version the hero holds · v16i item bonuses to other hits · v16j also items that attach their effect to the hero (Ordius, Righteous Flame) · v16k also when the items were picked up before the first hit · v16m up to 160 sources per fight (was 40; enough for 10 players) · v16o fix: the map's HP lock (+5,000,000 max HP for a split second) was sometimes counted as 5M/10M/15M basic-attack damage, mostly on Duke · v16p crash fix (leaving a game and starting another could crash: the recorder read the old map's script data); 255 sources per fight / 1023 per game, anything past that shows as "Over the source limit" instead of mixing into Other damage. Page: one meter: players, phases, graph, breakdown. · v16q works alongside other .mix mods that rename heroes or skills (before, damage sources were switched off and everything showed as Other damage); Recent games as a month calendar, with the old list as an option · v17 what made the damage: boss debuffs, hero buffs and items, with a timeline (the recorder was written anew) · v18 the share of every item with its stats, and when each buff and debuff was on · v19 what is really lost without a buff, a debuff or a whole item, every effect of an item, buffs and debuffs by hero with a total for each, exact averages of changing bonuses, bonuses that do not stack · v19b the calendar is hidden again (list only), storage used and "Clear all history", bonuses that came later are drawn from when they came, buffs named after the item that is really worn · v20 a part picked on the graph (or a phase) now counts in every section: equipment, buffs, debuffs and skills too; long histories open faster · v20 new section "What if they had the same team buffs?": an estimate of each DPS with equal team buffs; and "What if a buff had gone to someone else?": move a single-target buff to another hero · v20b "Buffs and debuffs by hero": how much damage each hero gained from every buff (page only, the recorder is the same) · v22 fix: Warcraft closed and started again at once: the old one, still in the background, no longer writes its old fight over the new game's, and its last fight is saved; the page says when Warcraft is closed or an old one is still running; recent games on the left, list of sections on the right; every section can be hidden; hero buttons on buffs, debuffs by hero; phase names over the bars; effects named after their item (Active / Passive); keys on skills; both "What if" sections and the skill list are gone · v23 "Save fights" can be switched off; one section for all buffs (who gave it, on whom, when, how much), debuffs of one hero, simple and detailed view, equipment of the whole team, numbers for heroes of the same class, tidy columns; fix: in the middle of a game the bonus of an item on hits (Ordius +14%) could land under "Skills and passives" instead of the item
+
+Memory, speed, stability (measured 2026-12-26, v23)
+  - Memory of Warcraft below 2 GB: 10 MB, or 12 MB with a long history (7.7 MB of it are the recorder file
+    and its tables). Above 2 GB: 8 MB for a fight, and 8 MB more for every further boss, add or dummy
+    recorded at the same moment (at most eight). TWRPG itself takes about 1,930 of the lower 2,048 MB once
+    the map has loaded.
+  - Time: a hit takes 0.04 ms (longest 0.5 ms). All its work together is about 0.4 % of the time in a match with
+    seven players. The first time a name of an item or skill is needed, the game loads it: 5 ms, longest
+    28 ms, once for each name.
+  - Disk: about 200 KB for each saved fight, nothing with "Save fights" off.
+  - Tested in recorded and test matches: several games in a row in one Warcraft session, and closing Warcraft in
+    the middle of a fight and starting it again at once: no crash.
+
+Limits
+  - Works only with Warcraft III 1.28.5 and this TWRPG map's way of dealing damage; a new map version may
+    need an update (the recorder then falls back to guessing and the debug log says so).
+  - Only players running the .mix see the meter, but they record everyone's damage.
+
+
+TWRPG 傷害統計 - 運作方式說明（v23，2026-12-26）
+===============================================
+
+它如何進入遊戲
+  - TWRPGBossDamage.mix 是一個 32 位元 DLL。Warcraft III 自己的音效函式庫（Mss32.dll）啟動時會載入遊戲資料夾裡的每個
+    .mix 檔。不需要啟動器或注入程式，也不改動遊戲或地圖的任何檔案。
+  - 它在記憶體裡掛鉤（hook）遊戲：函式表中的一個項目（單位受到傷害），以及地圖腳本呼叫的七個函式（SetUnitState、
+    GetUnitUserData、GetUnitAbilityLevel、TriggerEvaluate、TriggerAddCondition、UnitAddAbility、UnitRemoveAbility）。
+    每次都用相同的數值呼叫原函式並回傳原結果。關閉魔獸後全部消失。
+  - 其餘都只是讀取：單位、英雄身上的裝備、地圖腳本的變數、名稱、遊戲時間。
+  - 只寫入自己的檔案，位於 Warcraft III\TWRPGBossDamage。
+  - 從不連接網路、按鍵、下命令、顯示隱藏單位，也不改變遊戲中的任何東西，並且不會隱藏自己。
+  - 掛鉤之前會先檢查 Game.dll 是否為 1.28.5.7680，以及程式碼是否符合預期；不符合就什麼都不做。
+
+不保存戰鬥（v23）
+  - 頁面：最近遊戲下方的「保存戰鬥：關」，或在 TWRPGBossPhases.ini 設定 SaveHistory=0。記錄器每 2 秒檢查一次設定，
+    所以遊戲進行中也能切換。
+  - 關閉時：不寫入歷史，也沒有文字報告。即時檔案仍需存在，因為頁面要讀取它；它只包含這次魔獸執行期間的戰鬥，
+    並在魔獸關閉時清空。
+
+「傷害」的意思
+  - 傷害 = 真正從首領／小怪身上扣掉的血量。溢出傷害、打在血量上限（鎖血）上的傷害不算，
+    所以每次擊殺的總傷害等於首領真實血量（首領回血的話會更多，因為回的血要再打一次）。
+  - 每次傷害記在造成傷害的單位的擁有者身上（召喚物、dummy 單位算在擁有者）。
+  - 階段依首領血量 % 劃分，只會往前推進，回血不會回到前一個階段。
+  - 成功擊殺和失敗的嘗試都會保存。失敗的嘗試在地圖重置首領時結束（v16 起）：首領在最後一次受到或造成傷害
+    15 秒後會被地圖移出戰鬥，所以團滅後約 15 秒就結束，一分鐘內回來的玩家會開始新的嘗試。如果讀不到地圖的戰鬥
+    狀態，則 40 秒內沒有人攻擊首領或它的小怪（暫停遊戲不算時間）才結束。離開遊戲也會結束。首領損失不到 1% 血量的（誤打一下）不保存。
+
+致命／鎖血傷害（所有首領）
+  - 當一次傷害會打穿階段鎖血（例如判官 90%、大天使 50%），或會「打死」小天使時，地圖會取消這次傷害，
+    直接把血量設成鎖血值（或 1）。遊戲不會回報這段傷害，所以記錄器會追蹤地圖自己的傷害處理，
+    找出是誰造成的，並把扣掉的血量記給那位玩家。
+  - 除錯記錄中會顯示「(its damage source)」。找不到來源時，改記給最後打那個單位的玩家，
+    顯示「(guess: last hitter)」。
+  - 「鎖血保護」（同一瞬間多次打滿血的單位）會按每次傷害大小分配：總數準確，玩家之間的分配接近但非完全準確。
+
+爵（Duke Lazarus）
+  階段：開局 100-90 ｜ 打柱子 90-75 ｜ 站圈 75-50 ｜ 小吸血鬼 50-30 ｜ 收尾 30-0
+  小怪（分開記錄）：柱子、吸血鬼奴僕、小吸血鬼、Spike
+  - 爵 和 Lord of Sacrifice Lazarus（二階段）是同一場戰鬥，不管血池（Blood Dome）多久都會接上。
+  - 站圈（75-50）：如果首領回血（例如回到 100%），打到 50% 之前的傷害都算「站圈」。
+  - 血池期間高傷害：依血量劃分，低於 50% 算小吸血鬼，低於 30% 算收尾（例如打到 1 血鎖定 = 大部分算收尾）。
+  - 收尾（30-0）破盾之前：打首領沒有傷害，但仍在攻擊首領就會保持戰鬥：地圖讓首領保持在戰鬥中，嘗試不會結束。
+
+土（Gaia）
+  階段：開局 100-80 ｜ 上樹 80-50 ｜ 小遊戲 50-20 ｜ 二次上樹 20-3 ｜ 收尾 3-0
+  小怪（分開記錄）：金球（Large Spirit Bomb）、Spirit Bomb、Life Sucker、Venom Spitter
+  - 打到 20% 時土會回血到約 50-60% 並回滿魔力。「二次上樹」從 20% 鎖血開始，直到土的魔力歸 0；
+    等待期間打的傷害都算這裡。魔力用完後進入「收尾」直到擊殺。這段看魔力而不是血量，所以回血不會打亂階段。
+  - 「小遊戲」包含打第二顆金球（金球本身的傷害在它的小怪記錄裡）。
+  - 其他階段依首領血量 % 劃分。輸出太高時可能會跳過機制，某些階段看起來很短、沒有傷害或和下一階段混在一起，屬正常現象。
+
+傷害類型（傷害分解，在圖表下方）
+  - TWRPG 對遊戲來說所有傷害都是同一種，真正的類型（物理／魔法／純粹）保存在地圖腳本裡。
+    記錄器每次傷害都從那裡讀取類型，以及是否為普通攻擊、是否暴擊。和遊戲內的 Power Recorder 分法相同。
+  - 「其他」= 不是經由地圖傷害系統造成的傷害，或讀不到類型。
+  - v12 之前記錄的戰鬥沒有類型資料。
+  - 傷害來源（v13）：每次傷害來自哪個技能／物品／召喚物／普通攻擊，和地圖自己的 -r2 讀法相同。
+    技能觸發的效果（例如光之追尋者 Q 觸發的死亡擁抱）是獨立的來源，類型也分開。v13 之前的戰鬥沒有來源資料。
+  - 物品（v15 起）：地圖不會標明物品傷害（-r2 顯示為「기타 피해」，有些物品傷害還算成普通攻擊）。記錄器會查看
+    造成傷害時正在執行的地圖函式，並對照一份「只屬於某個物品的地圖函式」清單（由 0.78g 地圖產生）。
+    地圖標記為攻擊的物品傷害現在也算在物品下（v15e）：Ordius 6/6 爆炸、Exsolus 絕對印記、Ancient Hourglass 額外攻擊。
+    物品交給地圖共用延遲命中計時器的傷害（Heaven's Fist、Ring of Divine Winds）暫時無法追溯，算成普通攻擊
+    （v15f 的追溯方式會讓遊戲崩潰，v16f 已移除）。
+    物品和它的合成材料（較低版本）共用的程式屬於該合成鏈最上層的物品（v16g）：例如 Animus 的靈魂球、
+    Soul Breath 的冰片和 Astral Fury 的隕石現在都能追溯。英雄實際持有哪個版本會從背包讀取（v16h），
+    例如 Sanguis 顯示為 Sanguis，Animus 顯示為 Animus。
+    Astral Fury 強化攻擊的命中經過共用延遲命中計時器，仍算普通攻擊。
+    「其他傷害」是剩下的：職業被動和多個物品共用的效果。地圖更新後需要新的清單。
+  - 讓其他傷害變強的加成（例如 Ordius 疊層：對標記目標的每次傷害 +14%；Primal Shard 冰霜：技能傷害 +8 x 智力）
+    屬於那次傷害。v16i 起記錄器會量出來：物品的命中效果提高了這次傷害時，提高的比例算作該物品的加成。頁面可以
+    把它算在被加成的技能／普攻裡（「加成算在技能」，和地圖的 -r2 相同），或算在物品下（「加成算在物品」）。
+    物品自己造成的傷害（例如 Ordius 6/6 爆炸、Primal Shard 主動技能）總是顯示在物品下。
+
+傷害從哪裡來（v19）
+  - 每次傷害都從技能公式開始，例如「0.7 x 攻擊力 + 5 x 主屬性」。公式讀自地圖腳本；每次傷害都能看到是哪個腳本
+    函數造成的。
+  - 英雄的主屬性、攻擊力、生命和魔力都追溯到給它們的裝備和增益。測試的對局裡，每位玩家
+    至少 98.5% 能追溯到來源，其餘算作自己的基礎主屬性。
+  - 之後地圖一步一步提高傷害：英雄的加成、觸發效果、暴擊，然後是首領多承受或抵抗的部分。記錄器用這些數值重新算出
+    每次傷害，並和實際傷害比較。
+  - 暴擊：英雄本身沒有暴擊率（敏捷會帶來少許），暴擊傷害為 2 倍。所以暴擊由提供暴擊率和提供額外暴擊傷害的
+    來源分享。必定暴擊的技能，暴擊算它自己的。
+  - 只讀取，不改變遊戲中的任何東西，所以不會造成不同步。
+  - 首領身上的減益和別人給的增益按全額計算：沒有它們就會少掉的傷害。剩下的再按強度分給裝備、主屬性和被動。
+    各部分相加一定等於造成的傷害。
+  - 「額外傷害」和「拿掉它」回答的是另一個問題：只少了這一項、其他照舊時，會少掉多少。加成之間會相乘，所以這些
+    數字比份額大，相加也可能超過總數。
+  - 技能傷害加成彼此相加；技能增幅、總傷害、受到傷害則是相乘。
+  - 裝備自己打出的傷害（例如 Soul Rend）一部分算給裝備，一部分算給讓它變強的屬性和增益。
+  - 沒有裝備某件物品的英雄身上出現它的效果，就是光環：算作裝備它的玩家給的增益。
+  - 地圖裡不能疊加的同類型加成，只有最大的一個會分到傷害；它的額外傷害只算與下一個的差，因為少了它時下一個會補上。
+  - 首領自己的減傷已經扣除。
+  - 技能的傷害往往在施放時就決定，而屬性是在命中時讀取。如果期間有增益出現或消失，它的份量會有少許誤差。
+  - 不影響傷害的增益不會列出。時間每秒檢查四次。
+
+按時間的傷害和圖上選的區間（v16）
+  - 戰鬥中每 2 秒（很長的戰鬥會更久）記錄器保存每位玩家的傷害，以及按類型和來源的傷害。頁面用這些畫圖表，
+    並計算在圖上選的區間。數值以千為單位保存，所以區間內不到約 1,000 傷害的來源可能不會顯示。
+  - 圖表在最後一次攻擊時結束（v16d），之後的等待時間不畫出來。
+
+每個技能／物品的顏色（v16e）
+  - 記錄器保存每個來源按類型的傷害和暴擊，所以每個技能和物品的顏色條都顯示自己的 物理／魔法／純粹 比例。
+    v16e 之前記錄的戰鬥，頁面會從有記錄該技能／物品的較新戰鬥取得比例；
+    從未在 v16e 戰鬥中出現的保持灰色。
+
+失敗的嘗試（v16b）
+  - 地圖對每個單位有戰鬥狀態：受到或造成傷害時開啟，最後一次傷害 15 秒後關閉，然後地圖重置首領。記錄器讀取這個狀態：
+    關閉且 10 秒內沒有人打首領或它的小怪時，嘗試以「NOT KILLED (boss reset)」結束。v16b 之前要等 40 秒，
+    很快回來的隊伍可能會接到舊的嘗試裡。
+
+訓練木樁（v16c）
+  - 單位「Training Dummy」（城鎮和每個訓練室）。每個被玩家攻擊的木樁是獨立的練習，最後一次攻擊後 10 秒結束。
+    本局最多保留 20 次練習，只在記憶體中；不會寫入歷史記錄或報告。
+
+版本
+  v12 傷害類型 · v13 傷害來源 · v15 物品傷害 · v15e 追溯更多物品 · v16 按時間的分解 · v16b 首領重置即結束失敗嘗試 ·
+  v16c 訓練木樁 · v16d 圖表修正 · v16e 每個來源的傷害類型 · v16f 修正崩潰（大天使） · v16g 合成鏈共用的物品 · v16h 英雄持有的版本 · v16i 物品對其他傷害的加成 · v16j 也包括把效果直接掛在英雄上的物品（Ordius、Righteous Flame）· v16k 也包括在第一次傷害前就拿起的物品 · v16m 每場最多 160 個來源（原為 40；足夠 10 人）· v16o 修正：地圖的鎖血（瞬間 +5,000,000 最大血量）有時被算成 5M/10M/15M 的普通攻擊傷害（多見於爵）· v16p 崩潰修正（離開遊戲後再開新遊戲可能崩潰：記錄器讀到舊地圖的腳本資料）；每場 255 個來源／每局 1023 個，超出的顯示為「超出來源上限」，不再混進其他傷害。頁面：一個統計頁：玩家、階段、圖表、傷害分解。 · v16q 可與會更改英雄／技能名稱的其他 .mix 模組一起使用（之前會關閉傷害來源，全部顯示為其他傷害）；最近遊戲改為月曆，也可切換回舊列表 · v17 傷害構成：首領減益、英雄增益和物品，按玩家和技能分開，並有時間軸（記錄器重新編寫）· v18 每件裝備的貢獻（包含屬性），以及每個增益和減益在什麼時候有效 · v19 少了某個增益、減益或整件裝備時真正會少掉的傷害、裝備的每個效果、按英雄列出的增益和減益及合計、變動加成的精確平均值、不能疊加的加成 · v19b 月曆先隱藏（只顯示列表），顯示佔用空間和「清除全部記錄」，後來才出現的加成從出現時開始畫，增益以實際裝備的物品命名 · v20 在圖上選的時間段（或階段）現在適用於每個部分：裝備、增益、減益和技能；記錄很多時也能更快打開 · v20 新增「如果大家的隊伍 Buff 都一樣？」：估算隊伍 Buff 相同時各人的 DPS；以及「如果某個 Buff 給了別人？」：把單體 Buff 移給另一位英雄 · v20b「各英雄給的 Buff 與 Debuff」：每個 Buff 讓每位英雄各多打了多少傷害（只改頁面，記錄器不變） · v22 修正：關閉魔獸後立刻重新啟動時，還在背景的舊魔獸不再用舊戰鬥覆蓋新一局的資料，它的最後一場戰鬥也會保存；頁面會顯示魔獸已關閉或舊的還在執行；最近遊戲在左、區塊目錄在右；每個區塊都可收合；Buff 可直接選英雄、Debuff 可按英雄篩選；時間條上方有階段名稱；效果以裝備命名（Active／Passive）；技能標有按鍵；移除兩個「如果」區塊和技能列表 · v23 可以關閉「保存戰鬥」；所有 Buff 合併為一個區塊（誰給的、給誰、什麼時候、多少）、只看某位英雄的 Debuff、簡潔與詳細檢視、全隊裝備、相同職業加上編號、欄位對齊；修正：遊戲中途，裝備對傷害的加成（Ordius +14%）可能被算到「技能與被動」，而不是該裝備
+
+記憶體、速度與穩定性（2026-12-26 測量，v23）
+  - Warcraft 在 2 GB 以下的記憶體：10 MB，記錄很多時 12 MB（其中 7.7 MB 是記錄器檔案和它的表格）。2 GB 以上：每場戰鬥 8 MB，
+    同時記錄的首領、小怪或木樁每多一個再加 8 MB（最多八個）。載入地圖後，TWRPG 本身就用掉下半部 2,048 MB 中的約 1,930 MB。
+  - 時間：每次攻擊 0.04 毫秒（最長 0.5 毫秒）。七人對局中全部工作合計約佔 0.4 % 的時間。第一次需要某個物品或技能的名稱時，
+    遊戲會載入它：5 毫秒，最長 28 毫秒，每個名稱只有一次。
+  - 硬碟：每場儲存的戰鬥約 200 KB；關閉「保存戰鬥」時不佔空間。
+  - 測試過（錄影對局與測試對局）：同一個 Warcraft 連續多局，以及戰鬥途中關閉 Warcraft 後立刻重開，都沒有崩潰。
+
+限制
+  - 只支援 Warcraft III 1.28.5 和這個 TWRPG 地圖的傷害方式；地圖更新後可能需要更新記錄器
+    （到時會改用猜測，除錯記錄會註明）。
+  - 只有安裝了 .mix 的玩家能看到統計，但會記錄所有人的傷害。

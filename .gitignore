@@ -1,0 +1,6 @@
+build/
+dist/
+__pycache__/
+# recorded fights hold the names of other players
+TWRPG_BossDamage_*
+*.jsonl

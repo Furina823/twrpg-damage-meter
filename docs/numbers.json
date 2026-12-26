@@ -1,0 +1,22 @@
+{
+ "version": "v23",
+ "repo": "https://github.com/Furina823/twrpg-damage-meter",
+ "fight": [
+  "about 200 KB a fight",
+  "每場約 200 KB"
+ ],
+ "space": {
+  "low": 1930,
+  "recLow": 12,
+  "recHigh": 8
+ },
+ "cost": [
+  [["Memory below 2 GB", "2 GB 以下的記憶體"], ["10 MB, or 12 MB with a long history", "10 MB；記錄很多時 12 MB"], ["Warcraft with and without the recorder, 3 runs each, every page of its memory counted. 7.7 MB of it are the recorder file and its tables; the rest are its other tables and the recent fights", "比較有無記錄器的 Warcraft，各 3 次，統計所有記憶體分頁。其中 7.7 MB 是記錄器檔案和其中的表格，其餘是其他表格和最近的戰鬥"]],
+  [["Memory above 2 GB", "2 GB 以上的記憶體"], ["8 MB for a fight", "每場戰鬥 8 MB"], ["Same runs. Another 8 MB for every further boss, add or dummy that is recorded at the same moment, at most eight", "同一次測量。同時記錄的首領、小怪或木樁每多一個再加 8 MB，最多八個"]],
+  [["Time for one hit", "處理一次攻擊的時間"], ["0.04 ms, longest 0.5 ms", "0.04 毫秒，最長 0.5 毫秒"], ["28,078 hits in a recorded match with seven players, timed by a test build of the recorder", "一場七人對局錄影的 28,078 次攻擊，由測試版記錄器計時"]],
+  [["All its work together", "全部工作合計"], ["about 0.4 % of the time", "約佔 0.4 % 的時間"], ["Same match: 5.6 seconds of work in 25 minutes", "同一場對局：25 分鐘內共 5.6 秒"]],
+  [["First look at a new name", "第一次查詢一個名稱"], ["5 ms, longest 28 ms", "5 毫秒，最長 28 毫秒"], ["Same match. The game loads the name of an item or skill then. It happens once for each name, mostly soon after the start, and can cost a picture or two", "同一場對局。遊戲這時才載入物品或技能的名稱。每個名稱只有一次，多半在開局不久，可能掉一兩幀"]],
+  [["Disk", "硬碟"], ["about 200 KB for each saved fight", "每場儲存的戰鬥約 200 KB"], ["The files of 244 real fights. Nothing with Save fights off", "244 場真實戰鬥的檔案。關閉「保存戰鬥」時不佔空間"]],
+  [["The page in the browser", "瀏覽器裡的頁面"], ["4 MB, or 10 MB with 244 saved fights", "4 MB；有 244 場記錄時 10 MB"], ["Chrome, memory of the page itself without what the browser needs anyway", "Chrome，只計頁面本身，不含瀏覽器原本的用量"]]
+ ]
+}

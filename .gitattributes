@@ -1,0 +1,9 @@
+*.cmd text eol=crlf
+*.txt text eol=crlf
+*.cpp -text
+*.h -text
+*.html -text
+*.json text eol=lf
+*.py text eol=lf
+*.md text eol=lf
+SHA256SUMS.txt text eol=lf

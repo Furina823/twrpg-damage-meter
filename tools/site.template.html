@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TWRPG Damage Meter: how it works</title>
+<meta name="description" content="Try the TWRPG damage meter on a recorded fight and see exactly what the recorder does inside Warcraft III.">
+<style>
+  :root {
+    --ground: #dfe6ec; --panel: #f7f9fb; --ink: #16212b; --soft: #4b5b69; --line: #b9c5cf;
+    --read: #0a6485; --change: #a84400; --file: #3d6a14; --never: #5d6873; --on: #16212b; --on-ink: #f7f9fb;
+    --head: Bahnschrift, "DIN Alternate", "Roboto Condensed", "Microsoft JhengHei UI", "PingFang TC", sans-serif;
+    --body: "Segoe UI", system-ui, "Microsoft JhengHei UI", "PingFang TC", "Noto Sans TC", sans-serif;
+    --code: "Cascadia Mono", Consolas, ui-monospace, monospace;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+    --ground: #1b2733; --panel: #243342; --ink: #e9eff5; --soft: #a9b9c8; --line: #42566a;
+    --read: #6cc7ea; --change: #ffa565; --file: #a5cf72; --never: #9fadba; --on: #e9eff5; --on-ink: #1b2733; } }
+  :root[data-theme="dark"] {
+    --ground: #1b2733; --panel: #243342; --ink: #e9eff5; --soft: #a9b9c8; --line: #42566a;
+    --read: #6cc7ea; --change: #ffa565; --file: #a5cf72; --never: #9fadba; --on: #e9eff5; --on-ink: #1b2733; }
+  html[data-lang="en"] .zh, html[data-lang="zh"] .en { display: none; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.6 var(--body); }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 0 24px; }
+  h1, h2, h3 { font-family: var(--head); font-weight: 600; line-height: 1.15; margin: 0; text-wrap: balance; }
+  h1 { font-size: clamp(34px, 5vw, 56px); font-stretch: 85%; letter-spacing: -.01em; }
+  h2 { font-size: clamp(25px, 3vw, 34px); font-stretch: 88%; }
+  h3 { font-size: 18px; }
+  p { margin: 0; max-width: 70ch; } p + p { margin-top: 10px; }
+  a { color: var(--read); } code { font-family: var(--code); font-size: .88em; }
+  section { padding: 56px 0 0; } section > .lead { color: var(--soft); margin: 10px 0 22px; }
+  button, select { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--read); outline-offset: 2px; }
+  .btn { padding: 7px 14px; border: 1px solid var(--line); background: var(--panel); border-radius: 4px; cursor: pointer; }
+  a.btn { text-decoration: none; color: inherit; } .btn:hover { border-color: var(--ink); } .btn[aria-pressed="true"] { background: var(--on); color: var(--on-ink); border-color: var(--on); }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+  header { padding: 22px 0 0; } header > .bar { justify-content: space-between; }
+  header .where { font-family: var(--head); font-size: 17px; }
+  .top { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 40px; align-items: end; padding: 40px 0 26px; }
+  .top p { font-size: 18px; } .top .bar { margin-top: 18px; }
+  a.go { background: var(--on); color: var(--on-ink); border-color: var(--on); }
+
+  .meter { width: min(1640px, 100vw - 64px); margin-left: calc(50% - min(1640px, 100vw - 64px) / 2); border: 1px solid var(--line); background: #0d0d0d; border-radius: 6px; overflow: hidden; }
+  .meter iframe { display: block; width: 100%; height: min(820px, 84vh); border: 0; background: #0d0d0d; }
+  .try { padding: 14px 0; } .try > span { color: var(--soft); }
+
+  /* one hit */
+  .hit { display: grid; grid-template-columns: minmax(270px, 340px) minmax(0, 1fr); gap: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; margin-top: 16px; }
+  .steps { list-style: none; margin: 0; padding: 10px 0; border-right: 1px solid var(--line); }
+  .steps button { display: grid; grid-template-columns: 26px 1fr; gap: 10px; width: 100%; text-align: left; padding: 9px 18px; border: 0; background: none; cursor: pointer; color: var(--soft); }
+  .steps button i { font: 600 15px/1.6 var(--head); } .steps button:hover { color: var(--ink); }
+  .steps button[aria-current="step"] { color: var(--ink); background: var(--ground); box-shadow: inset 5px 0 0 var(--k); font-weight: 600; }
+  .steps li.off button { opacity: .4; text-decoration: line-through; }
+  .stepbody { padding: 24px 28px; min-height: 336px; display: flex; flex-direction: column; gap: 14px; }
+  .kind { font-weight: 600; color: var(--k); } .stepbody .bar { margin-top: auto; padding-top: 12px; }
+  .hp { position: relative; height: 34px; background: var(--ground); border: 1px solid var(--line); border-radius: 3px; margin-top: 4px; }
+  .hp b { position: absolute; inset: 0 auto 0 0; background: var(--file); opacity: .85; } .hp i { position: absolute; top: 0; bottom: 0; background: var(--change); } .hp u { position: absolute; top: -5px; bottom: -5px; width: 2px; background: var(--ink); }
+  .sum { font-family: var(--head); font-size: 17px; font-variant-numeric: tabular-nums; }
+
+  /* what it touches */
+  .t { border-top: 1px solid var(--line); margin-top: 16px; } .t details { border-bottom: 1px solid var(--line); }
+  .t summary { display: grid; grid-template-columns: 210px minmax(0, 1fr) 270px; gap: 16px; padding: 11px 6px; cursor: pointer; align-items: baseline; list-style: none; } .t summary::-webkit-details-marker { display: none; }
+  .t summary:hover { background: var(--panel); } .t summary > b { color: var(--k); font-weight: 600; } .t summary code { color: var(--soft); text-align: right; }
+  .t details > div { padding: 2px 6px 18px 232px; color: var(--soft); } .t details[open] > summary { background: var(--panel); }
+  .k-change { --k: var(--change); } .k-read { --k: var(--read); } .k-file { --k: var(--file); } .k-never { --k: var(--never); }
+
+  .check { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 28px; align-items: start; margin-top: 26px; }
+  .drop { display: block; border: 2px dashed var(--line); border-radius: 6px; padding: 30px 22px; text-align: center; cursor: pointer; background: var(--panel); } .drop.over, .drop:hover { border-color: var(--read); } .drop input { position: absolute; opacity: 0; width: 1px; height: 1px; } .drop:focus-within { outline: 3px solid var(--read); }
+  .out { overflow-wrap: anywhere; } .out dl { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 6px 14px; margin: 0; } .out dt { color: var(--soft); } .out dd { margin: 0; }
+  .good { color: var(--file); font-weight: 600; } .bad { color: var(--change); font-weight: 600; }
+
+  table { border-collapse: collapse; width: 100%; margin-top: 16px; font-variant-numeric: tabular-nums; } th, td { text-align: left; padding: 10px 14px 10px 6px; border-bottom: 1px solid var(--line); vertical-align: top; } th { font: 600 15px/1.4 var(--head); color: var(--soft); } td.n { white-space: nowrap; font-weight: 600; }
+  tr.dim td { opacity: .38; } .scroll { overflow-x: auto; }
+
+  .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 34px; margin-top: 20px; align-items: start; }
+  .keys { display: flex; flex-direction: column; } .keys button { display: grid; grid-template-columns: 88px 1fr 70px; gap: 10px; align-items: center; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; padding: 7px 6px; cursor: pointer; } .keys button:hover, .keys [aria-pressed="true"] { background: var(--panel); } .keys [aria-pressed="true"] { box-shadow: inset 5px 0 0 var(--file); }
+  .keys em { font-style: normal; height: 9px; background: var(--file); min-width: 2px; } .keys span:last-child { text-align: right; color: var(--soft); font-variant-numeric: tabular-nums; }
+  pre { margin: 12px 0 0; padding: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; font: 13px/1.5 var(--code); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 330px; overflow: auto; }
+
+  form.fit { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-top: 16px; } .fit label { display: grid; gap: 5px; font-weight: 600; } .fit select { padding: 9px 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); font-weight: 400; width: 100%; }
+  .answer { margin-top: 18px; padding: 18px 22px; background: var(--panel); border-radius: 4px; box-shadow: inset 6px 0 0 var(--k); } .answer ul { margin: 8px 0 0; padding-left: 20px; }
+
+  .mem { margin-top: 18px; } .mem .space { display: flex; height: 46px; border: 1px solid var(--line); border-radius: 3px; overflow: hidden; background: var(--panel); } .mem .space span { display: block; height: 100%; } .mem .scale { display: flex; justify-content: space-between; color: var(--soft); font-size: 14px; padding-top: 4px; }
+  ul.plain { margin: 16px 0 0; padding-left: 20px; max-width: 78ch; } ul.plain li { margin: 7px 0; }
+  .qa { margin-top: 12px; border-top: 1px solid var(--line); } .qa details { border-bottom: 1px solid var(--line); padding: 12px 6px; } .qa summary { cursor: pointer; font-weight: 600; } .qa p { margin-top: 8px; color: var(--soft); }
+  footer { margin: 64px 0 40px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--soft); } footer p { max-width: 90ch; }
+  @media (max-width: 860px) {
+    .top, .hit, .check, .two { grid-template-columns: minmax(0, 1fr); gap: 20px; } .hit { gap: 0; } .steps { border-right: 0; border-bottom: 1px solid var(--line); } .stepbody { padding: 18px; }
+    .t summary { grid-template-columns: minmax(0, 1fr) auto; } .t summary > b { grid-column: 1 / -1; } .t summary > b + span { grid-column: 1; } .t details > div { padding-left: 6px; }
+    .wrap { padding: 0 16px; } .meter iframe { height: 78vh; }
+  }
+  @media (prefers-reduced-motion: no-preference) { .hp b, .hp i { transition: width .35s, left .35s; } html { scroll-behavior: smooth; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="bar"><span class="where">TWRPG Damage Meter @VERSION@</span>
+    <span class="bar"><button class="btn" id="en" aria-pressed="true">English</button><button class="btn" id="zh" aria-pressed="false">繁體中文</button></span></div>
+  <div class="top">
+    <h1>{{See who did the damage, and why it was that high||看清楚是誰打的傷害，<br>以及為什麼這麼高}}</h1>
+    <div><p>{{A small recorder for Warcraft III 1.28.5 watches the boss fights of TWRPG 0.78g. A page in your browser shows them. Below you can use that page on a recorded fight, then look at everything the recorder does inside the game.||一個用於 Warcraft III 1.28.5 的小型記錄器會記錄 TWRPG 0.78g 的首領戰，並在瀏覽器頁面顯示。下面可以直接用一場錄好的戰鬥試用頁面，再看記錄器在遊戲裡做的每一件事。}}</p>
+      <div class="bar"><a class="btn go" href="@REPO@/releases/latest">{{Download||下載}}</a><a class="btn" href="@REPO@/blob/main/docs/GUIDE.md">{{Guide for beginners||新手教學}}</a><a class="btn" href="@REPO@">{{Source code||原始碼}}</a></div></div>
+  </div>
+</header>
+
+<main>
+<div id="demo">
+  <div class="meter"><iframe id="meter" title="TWRPG Damage Meter, sample fight"></iframe></div>
+  <div class="bar try"><span>{{Show me:||試試看：}}</span>
+    <button class="btn" data-go="whole">{{the whole fight||整場戰鬥}}</button><button class="btn" data-go="life">{{only the 2nd life||只看第二條命}}</button><button class="btn" data-go="skills">{{skills of the top player||最高傷害玩家的技能}}</button><button class="btn" data-go="buffs">{{when each buff was on||每個 Buff 什麼時候在身上}}</button><button class="btn" data-go="team">{{who helped whom||誰幫了誰}}</button><button class="btn" data-go="items">{{what the items gave||裝備給了多少}}</button><button class="btn" data-go="debuffs">{{debuffs on the boss||首領身上的 Debuff}}</button></div>
+  <p style="color:var(--soft)">{{A real Kamael fight. The players' names were replaced, the numbers were not.||一場真實的大天使戰鬥。玩家名字已換掉，數字沒有改動。}}</p>
+</div>
+
+<section id="hit">
+  <h2>{{What happens when a hit lands||一次攻擊打中時發生什麼事}}</h2>
+  <p class="lead">{{Pick a kind of hit and go through it step by step. The recorder's part takes about 0.04 milliseconds for each hit. At 60 pictures a second the game has 16.7 for each picture.||選一種攻擊，一步一步看。記錄器處理每次攻擊約需 0.04 毫秒；每秒 60 幀時，遊戲每一幀有 16.7 毫秒。}}</p>
+  <div class="bar" id="kinds"></div>
+  <div class="hit"><ol class="steps" id="steps"></ol><div class="stepbody" id="stepbody" aria-live="polite"></div></div>
+</section>
+
+<section id="touch">
+  <h2>{{Everything it touches||它碰到的所有東西}}</h2>
+  <p class="lead">{{The recorder is a 32-bit DLL with the ending .mix. Warcraft's own sound library loads every .mix file in the game folder at the start, so no launcher or injector is needed. It does hook game functions: it changes eight places in the memory of the running game, and nothing on the disk of the game. Open a line for the details.||記錄器是一個副檔名為 .mix 的 32 位元 DLL。魔獸自己的音效函式庫會在啟動時載入遊戲資料夾裡的每個 .mix 檔，所以不需要啟動器或注入程式。它確實會掛鉤（hook）遊戲函式：在執行中的遊戲記憶體裡改動八個位置，不改動硬碟上的任何遊戲檔案。點開每一行可看細節。}}</p>
+  <div class="bar" id="filters"></div><div class="t" id="touchlist"></div>
+
+  <div class="check">
+    <div><h3>{{Check a file yourself||自己檢查檔案}}</h3><p style="margin:8px 0 14px">{{Drop the .mix or the .zip you were given. The page compares it with the published one and lists what a .mix can call in Windows. The file stays on your computer.||把你拿到的 .mix 或 .zip 拖進來。頁面會和公開的版本比對，並列出 .mix 能呼叫的 Windows 功能。檔案不會離開你的電腦。}}</p>
+      <label class="drop" id="drop"><input type="file" id="file" accept=".mix,.zip,.html"><b>{{Drop a file here, or click to choose||把檔案拖到這裡，或點擊選擇}}</b></label></div>
+    <div class="out" id="out" aria-live="polite"><p style="color:var(--soft)">{{Without this page: in PowerShell, <code>Get-FileHash TWRPGBossDamage.mix</code> gives the checksum.||不用這個頁面也可以：在 PowerShell 輸入 <code>Get-FileHash TWRPGBossDamage.mix</code> 就會顯示校驗碼。}}</p></div>
+  </div>
+</section>
+
+<section id="files">
+  <h2>{{What it writes to your disk||它寫到硬碟的東西}}</h2>
+  <p class="lead">{{Everything is in one folder, <code>Warcraft III\TWRPGBossDamage</code>. You decide whether fights are kept.||全部放在一個資料夾：<code>Warcraft III\TWRPGBossDamage</code>。要不要保存戰鬥由你決定。}}</p>
+  <div class="bar"><span>{{Save fights||保存戰鬥}}</span><button class="btn" id="keepOn" aria-pressed="true">{{On||開}}</button><button class="btn" id="keepOff" aria-pressed="false">{{Off||關}}</button></div>
+  <div class="scroll"><table id="filetable"></table></div>
+  <div class="two"><div><h3>{{Inside one recorded fight||一場戰鬥的內容}}</h3><p style="color:var(--soft);margin:6px 0 10px">{{These are the parts of the sample above, with their size. It is plain JSON text.||這是上面那場範例的各個部分和大小，全是純文字 JSON。}}</p><div class="keys" id="keys"></div></div><div id="keybody"></div></div>
+</section>
+
+<section id="fit">
+  <h2>{{Will it work for me?||我能用嗎？}}</h2>
+  <form class="fit" id="fitform" onsubmit="return false"></form><div class="answer" id="answer" aria-live="polite"></div>
+</section>
+
+<section id="cost">
+  <h2>{{Memory, speed and size||記憶體、速度和大小}}</h2>
+  <p class="lead">{{Warcraft III is a 32-bit program and can use 4 GB at most. TWRPG alone fills almost all of the lower 2 GB, so the recorder puts its large tables above that line.||Warcraft III 是 32 位元程式，最多只能用 4 GB。光是 TWRPG 就幾乎佔滿下半部的 2 GB，所以記錄器把大的表格放在 2 GB 以上。}}</p>
+  <div class="mem" id="mem"></div>
+  <div class="scroll"><table>
+    <tr><th>{{What||項目}}</th><th>{{How much||用量}}</th><th>{{Measured how||測量方式}}</th></tr>
+    @COSTROWS@
+  </table></div>
+</section>
+
+<section id="limits">
+  <h2>{{Limits||限制}}</h2>
+  <ul class="plain">
+    <li>{{Only Warcraft III 1.28.5 (Game.dll 1.28.5.7680). With any other version it notices the difference and switches itself off. Reforged loads no .mix files at all.||只支援 Warcraft III 1.28.5（Game.dll 1.28.5.7680）。其他版本它會認出來並自動停用。Reforged 完全不載入 .mix 檔。}}</li>
+    <li>{{Made for TWRPG 0.78g. The names of skills, items and bonuses come from that map. A new map version needs new lists; until then damage is still counted, but its origin may be missing or wrong.||為 TWRPG 0.78g 製作。技能、物品和加成的名稱都來自這個版本。新版地圖需要新的清單；在那之前仍會計算傷害，但來源可能缺少或不正確。}}</li>
+    <li>{{Records Duke Lazarus, Gaia, Arcane Construct, Styrix, Kamael, their adds, and the Training Dummy. Other enemies are ignored.||記錄爵、土、馬、判官、大天使和它們的小怪，以及訓練木樁。其他敵人不記錄。}}</li>
+    <li>{{Live connection only in Chrome, Edge and other Chromium browsers on a computer. Firefox and Safari don't let a page read a folder that keeps changing.||即時連接只能用電腦上的 Chrome、Edge 等 Chromium 瀏覽器。Firefox 和 Safari 不允許頁面持續讀取資料夾。}}</li>
+    <li>{{A Warcraft III inside “Program Files” can't be connected: browsers refuse every folder in there.||放在「Program Files」裡的 Warcraft III 無法連接：瀏覽器會拒絕裡面的所有資料夾。}}</li>
+    <li>{{Totals are exact: they are health taken off the boss. How a hit is split among items, buffs and stats is worked out from the map's formulas; a buff that came or went between cast and hit can shift its share a little.||總傷害是準確的：就是從首領身上扣掉的血量。一次傷害如何分給裝備、Buff 和屬性，是依地圖公式計算；如果 Buff 在施放和命中之間出現或消失，它的份量會有少許誤差。}}</li>
+    <li>{{A few item hits go through a timer that many effects of the map share (for example Heaven's Fist) and count as basic attacks.||少數裝備傷害經過地圖共用的計時器（例如 Heaven's Fist），會算成普通攻擊。}}</li>
+    <li>{{Only you see it. It records everybody's damage, also of players who don't use it. The files hold the names of the people you played with: use <code>tools/anonymise.py</code> before you share one.||只有你看得到。它會記錄所有人的傷害，包括沒有安裝的玩家。檔案裡有同場玩家的名字：分享之前請先用 <code>tools/anonymise.py</code>。}}</li>
+  </ul>
+</section>
+
+<section id="questions">
+  <h2>{{Questions a moderator may have||管理員可能會問的問題}}</h2>
+  <div class="qa">
+    <details><summary>{{Does it give an advantage in the game?||它在遊戲裡會帶來優勢嗎？}}</summary><p>{{It plays nothing for you: no key presses, no clicks, no orders to units. It shows nothing on the map and reveals no hidden units. What it does show is numbers: everyone's damage, and which buffs, debuffs and items it came from. TWRPG's own Power Recorder shows a smaller part of the same. Whether that is allowed is for the people who run a platform or a community to decide.||它不會替你操作：不按鍵、不點擊、不對單位下命令。它不在地圖上顯示任何東西，也不會顯示隱藏單位。它顯示的是數字：每個人的傷害，以及來自哪些 Buff、Debuff 和裝備。TWRPG 自己的傷害記錄器也會顯示其中一小部分。是否允許使用，由平台或社群的管理者決定。}}</p></details>
+    <details><summary>{{Can it cause a desync?||會造成不同步（desync）嗎？}}</summary><p>{{It passes every call on with the values it got and never writes to a value the players share. The same recorded match was played with and without it; the course of the game was the same.||它會把每次呼叫原封不動地交還給遊戲，從不寫入玩家之間共用的數值。同一場錄像在有和沒有記錄器時各跑一次，遊戲過程相同。}}</p></details>
+    <details><summary>{{My antivirus complains. Why?||防毒軟體報警，為什麼？}}</summary><p>{{The file is not signed, and it hooks functions of another program. Some scanners warn about any file like that. Don't switch your antivirus off for it: compare the checksum above, read the source, or build it yourself. If you are still unsure, don't use it.||檔案沒有數位簽章，而且會掛鉤其他程式的函式，有些防毒軟體會對這類檔案一律警告。請不要為了它關閉防毒軟體：可以比對上面的校驗碼、閱讀原始碼，或自己編譯。如果仍不放心，就不要使用。}}</p></details>
+    <details><summary>{{Does it hide from anti-cheat?||它會躲避反作弊嗎？}}</summary><p>{{No. It has no code to hide itself and always uses the same file name and folder. If a platform blocks .mix files, it simply doesn't run there, and it should stay that way.||不會。它沒有任何隱藏自己的程式碼，檔名和資料夾也固定。如果平台禁止 .mix 檔，它就不會運行，也不應該設法繞過。}}</p></details>
+    <details><summary>{{Can I build it myself and get the same file?||自己編譯會得到相同的檔案嗎？}}</summary><p>{{Yes, with the same version of Microsoft's compiler. The build uses the /Brepro option, which leaves out the date, so the same source gives the same file. See “Build it yourself” in the repository.||可以，只要使用相同版本的 Microsoft 編譯器。編譯時使用 /Brepro 選項，不寫入日期，所以相同的原始碼會得到相同的檔案。請看儲存庫中的「Build it yourself」。}}</p></details>
+  </div>
+</section>
+</main>
+<footer><p>{{An unofficial tool by a player. Not connected with Blizzard Entertainment or the makers of TWRPG. This page works offline and loads nothing from the internet.||玩家製作的非官方工具，與 Blizzard Entertainment 和 TWRPG 作者無關。這個頁面可離線使用，不會從網路載入任何東西。}}</p></footer>
+</div>
+
+<script type="application/json" id="d-meter">@METER@</script>
+<script type="application/json" id="d-sample">@SAMPLE@</script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id), SUMS = @SUMS@, NUM = @NUMBERS@;
+  const METER = JSON.parse($('d-meter').textContent), SAMPLE = JSON.parse($('d-sample').textContent);
+  let lang = 'en'; try { lang = localStorage.getItem('twrpg_meter_lang') || (/^zh/.test(navigator.language) ? 'zh' : 'en'); } catch (e) {}
+  const t = (en, zh) => lang === 'zh' ? zh : en, esc = s => String(s).replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';'), fmt = n => Math.round(n).toLocaleString('en-US'), kb = n => n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : n >= 1024 ? Math.round(n / 1024) + ' KB' : n + ' B';
+
+  // ---- the meter, with the sample fight, in a frame of its own
+  const frame = $('meter'), inside = () => frame.contentDocument;
+  function loadMeter() {
+    try { localStorage.setItem('twrpg_meter_lang', lang); } catch (e) {}
+    const feed = '<' + 'script>window.__ingest(' + JSON.stringify({ ...SAMPLE, current: SAMPLE.recent[0] }).replace(/</g, '\\u003c') + ');<' + '/script>', at = METER.lastIndexOf('<' + '/body>'); frame.srcdoc = METER.slice(0, at) + feed + METER.slice(at);
+  }
+  const press = (q, n = 0) => { const e = inside().querySelectorAll(q); (n < 0 ? e[e.length + n] : e[n])?.click(); }, see = id => setTimeout(() => { const w = frame.contentWindow, e = inside().getElementById(id); if (e) w.scrollTo({ top: Math.max(0, e.getBoundingClientRect().top + w.scrollY - 60), behavior: 'instant' }); }, 60);          // after a click the meter keeps the reader's place for a moment
+  const GO = { whole: () => { press('#phaseStrip .chip'); see('hero'); }, life: () => { const c = [...inside().querySelectorAll('#phaseStrip .chip')]; (c.find(e => +e.dataset.i <= -102) || c[c.length - 1])?.click(); see('hero'); },
+    skills: () => { if (!inside().querySelector('#bdRows .nb.l1')) press('#bdRows .nb.p'); see('bdCard'); }, buffs: () => { press('#bufWho .chip'); see('bufCard'); }, team: () => { press('#bufWho .chip', -1); see('bufCard'); }, items: () => { press('#cpChips .chip', -1); see('eqCard'); }, debuffs: () => see('debCard') };
+  document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { GO[b.dataset.go](); $('demo').scrollIntoView({ block: 'start' }); });
+
+  // ---- one hit, step by step
+  const KIND = { read: ['Reads', '讀取'], change: ['Changed in memory', '改動記憶體'], file: ['Writes its own files', '寫入自己的檔案'], never: ['Never does', '從不做'], game: ['The game itself', '遊戲本身'] };
+  const HITS = [
+    { n: ['A normal skill hit', '普通的技能傷害'], hp0: 41e6, amt: 1.2e6, hp1: 39.8e6 },
+    { n: ['A hit that runs into a phase cap', '打到階段鎖血的傷害'], hp0: 69.4e6, amt: 5.2e6, hp1: 68e6, cap: 68e6 },
+    { n: ['A hit on an ordinary monster', '打在普通怪物身上'], skip: true, hp0: 3e6, amt: 1.2e6, hp1: 1.8e6 }];
+  const MAX = 136e6, hpBar = h => { const p = v => v / (h.skip ? 5e6 : MAX) * 100; return `<div class="hp"><b style="width:${p(h.hp1)}%"></b><i style="left:${p(h.hp1)}%;width:${p(h.hp0 - h.hp1)}%"></i>${h.cap ? `<u style="left:${p(h.cap)}%"></u>` : ''}</div>`; };
+  const STEPS = [
+    { k: 'change', n: ['The game calls the recorder first', '遊戲先呼叫記錄器'], b: h => [t('Every unit has a table with the functions the game uses for it. The recorder put its own function into the place for “take damage”. So the game calls it for every hit on every unit.', '每個單位都有一張函式表。記錄器把自己的函式放在「受到傷害」的位置，所以每次有單位受到傷害，遊戲都會先呼叫它。')] },
+    { k: 'read', n: ['Is this a boss it knows?', '是它認識的首領嗎？'], b: h => [t('It looks at the type of the unit that is hit: five bosses, their adds and the Training Dummy.', '它檢查被打的單位類型：五個首領、它們的小怪和訓練木樁。'), h.skip ? '<b>' + t('This one is none of them. The hit goes straight on to the game and isn\'t counted. At most the recorder notes which hero belongs to which player.', '這個不是。傷害直接交還給遊戲，不計算。最多只記下哪個英雄屬於哪位玩家。') + '</b>' : t('It is Kamael, so the recorder goes on.', '這是大天使，所以繼續。')] },
+    { k: 'game', n: ['The game does the damage', '遊戲造成傷害'], b: h => [t('The recorder notes the health, calls the game\'s own function with exactly the values it was given, and notes the health again.', '記錄器先記下血量，用收到的原值呼叫遊戲自己的函式，然後再記一次血量。'), hpBar(h), `<span class="sum">${fmt(h.hp0)} − ${fmt(h.hp1)} = ${fmt(h.hp0 - h.hp1)}</span>`, h.cap ? t(`The skill was worth ${fmt(h.amt)}, but the map stops the boss at 50 %. It sets the health itself, past the damage function. That is why the recorder also listens to “set unit state”. Only the health really taken off counts.`, `這個技能本來有 ${fmt(h.amt)}，但地圖把首領鎖在 50%，並自己設定血量，不經過傷害函式。所以記錄器也會監聽「設定單位狀態」。只有真正扣掉的血量才算數。`) : t('The difference is the damage. Too much on the last hit doesn\'t count, so a kill always adds up to the real health of the boss.', '差值就是傷害。最後一擊多出來的不算，所以每次擊殺的總和一定等於首領的真實血量。')] },
+    { k: 'read', skip: true, n: ['Who was it, and with what?', '是誰，用什麼打的？'], b: h => [t('The owner of the attacking unit is the player; summoned units count for their owner. To the game every hit of TWRPG looks alike, so the recorder reads the map\'s own variables: physical, magic or pure, crit or not, and which skill.', '攻擊單位的擁有者就是玩家，召喚物算在擁有者身上。對遊戲來說，TWRPG 的每次傷害都一樣，所以記錄器會讀取地圖自己的變數：物理、魔法或純粹，是否暴擊，以及哪個技能。'), t('Items are not named by the map. There it looks at which function of the map is running, and looks that function up in a list.', '地圖不會標明物品。這時它會看地圖正在執行哪個函式，再到清單裡查。')] },
+    { k: 'read', skip: true, n: ['Why was it that high?', '為什麼這麼高？'], b: h => [t('Every skill has a formula, for example 0.7 × attack power + 5 × main stat. The recorder reads the hero\'s stats, the items and buffs behind them, and the bonuses on hero and boss, then works the hit out again.', '每個技能都有公式，例如 0.7 × 攻擊力 + 5 × 主屬性。記錄器會讀取英雄的屬性、背後的裝備和 Buff，以及英雄和首領身上的加成，然後重新計算這次傷害。'), t('So the hit can be shared out: this much from the items, this much from a teammate\'s buff, this much from a debuff on the boss.', '這樣就能分配這次傷害：多少來自裝備，多少來自隊友的 Buff，多少來自首領身上的 Debuff。')] },
+    { k: 'read', skip: true, n: ['Added up in its own memory', '加進自己的記憶體'], b: h => [t('The numbers go into the recorder\'s own tables: per player, phase, skill and moment. Then the game goes on. Nothing is written to the disk while a hit is worked out.', '數字加進記錄器自己的表格：依玩家、階段、技能和時間。然後遊戲繼續。計算傷害時不會寫入硬碟。')] },
+    { k: 'file', skip: true, n: ['Written down by a helper', '由另一個執行緒寫入'], b: h => [t('A thread of its own writes the live file about once a second. The page reads that file. When the fight is over, one line goes into the history, unless you switched saving off.', '一個獨立的執行緒大約每秒寫一次即時檔案，頁面就是讀這個檔案。戰鬥結束後，會在歷史檔案加上一行；如果你關閉了保存就不會寫入。')] }];
+  let hit = 0, step = 0;
+  function drawHit() {
+    const h = HITS[hit]; $('kinds').innerHTML = HITS.map((q, i) => `<button class="btn" data-i="${i}" aria-pressed="${i === hit}">${t(...q.n)}</button>`).join('');
+    $('kinds').querySelectorAll('button').forEach(b => b.onclick = () => { hit = +b.dataset.i; step = HITS[hit].cap ? 2 : HITS[hit].skip ? 1 : 0; drawHit(); $('kinds').children[hit].focus({ preventScroll: true }); });
+    $('steps').innerHTML = STEPS.map((s, i) => `<li class="k-${s.k === 'game' ? 'never' : s.k}${h.skip && s.skip ? ' off' : ''}"><button data-i="${i}"${i === step ? ' aria-current="step"' : ''}${h.skip && s.skip ? ' disabled' : ''}><i>${i + 1}</i><span>${t(...s.n)}</span></button></li>`).join('');
+    $('steps').querySelectorAll('button').forEach(b => b.onclick = () => { step = +b.dataset.i; drawHit(); $('steps').querySelectorAll('button')[step].focus({ preventScroll: true }); });
+    const s = STEPS[step], last = h.skip ? 2 : STEPS.length - 1, B = $('stepbody'); B.className = 'stepbody k-' + (s.k === 'game' ? 'never' : s.k);
+    B.innerHTML = `<div class="kind">${t(...KIND[s.k])}</div><h3>${t(...s.n)}</h3>${s.b(h).map(x => x.startsWith('<div') ? x : `<p>${x}</p>`).join('')}<div class="bar"><button class="btn" id="prev"${step ? '' : ' disabled'}>${t('Back', '上一步')}</button><button class="btn" id="next"${step < last ? '' : ' disabled'}>${t('Next', '下一步')}</button></div>`;
+    $('prev').onclick = () => { step--; drawHit(); $('prev').focus({ preventScroll: true }); }; $('next').onclick = () => { step++; drawHit(); $('next').focus({ preventScroll: true }); };
+  }
+
+  // ---- everything it touches
+  const JUMP = ['The first bytes of this function are replaced by a jump to the recorder. The recorder calls the original with the same values and gives back its result. If the bytes are not the expected ones, the function is left alone; if another mod was there first, the recorder goes on to that mod.', '這個函式開頭的位元組會換成跳到記錄器的指令。記錄器用相同的數值呼叫原函式，並回傳它的結果。如果位元組和預期不同，就不碰這個函式；如果其他 mod 先掛鉤了，記錄器會接著呼叫那個 mod。'];
+  const TOUCH = [
+    ['change', ['“Take damage” of a unit', '單位的「受到傷害」'], 'Game.dll+B68A34', ['One entry in a table of functions points to the recorder instead of Game.dll+6CF530. This is where every hit is measured. The recorder always calls the original.', '函式表中的一個項目改為指向記錄器，而不是 Game.dll+6CF530。每次傷害都在這裡測量。記錄器一定會呼叫原函式。']],
+    ['change', ['SetUnitState', 'SetUnitState'], 'Game.dll+247D90', ['The map sets the health of a boss itself at phase caps. Without this, that damage would be missing.', '地圖在階段鎖血時會自己設定首領血量。沒有這個，那些傷害就會漏掉。'], 1],
+    ['change', ['GetUnitUserData', 'GetUnitUserData'], 'Game.dll+2368C0', ['The map calls it for attacker and target while it works out a hit. That is the moment to see which skill or item it was.', '地圖計算傷害時會對攻擊者和目標呼叫它，這時就能看出是哪個技能或物品。'], 1],
+    ['change', ['GetUnitAbilityLevel', 'GetUnitAbilityLevel'], 'Game.dll+236120', ['Only the question “is this unit invulnerable?” is of interest: the map asks it for every hit, also when no damage comes through.', '只關心「這個單位是否無敵？」：地圖每次攻擊都會問，即使沒有造成傷害。'], 1],
+    ['change', ['TriggerEvaluate', 'TriggerEvaluate'], 'Game.dll+2493F0', ['The map runs on-hit effects of items through it. The amount before and after shows what the item added.', '地圖透過它執行裝備的命中效果。比較前後的數值就知道裝備加了多少。'], 1],
+    ['change', ['TriggerAddCondition', 'TriggerAddCondition'], 'Game.dll+249360', ['Tells once which item an on-hit effect belongs to.', '用來得知某個命中效果屬於哪件裝備（只說一次）。'], 1],
+    ['change', ['UnitAddAbility, UnitRemoveAbility', 'UnitAddAbility、UnitRemoveAbility'], 'Game.dll+24A820, +24B3C0', ['The map gives and takes stats through abilities. This tells the recorder that the stats of a hero have changed. Two places.', '地圖透過技能增減屬性。記錄器由此知道英雄的屬性改變了。共兩個位置。'], 1],
+    ['read', ['Units', '單位'], 'type, owner, health', ['Type and owner of the attacker and the target, health and mana of the bosses, health and stats of the heroes that hit them.', '攻擊者和目標的類型與擁有者、首領的血量和魔力，以及攻擊它們的英雄的生命和屬性。']],
+    ['read', ['Items the heroes wear', '英雄身上的裝備'], 'inventory', ['To name the source of a bonus and to tell upgrades of the same item apart. Every hero in the fight, not only yours.', '用來標明加成的來源，並區分同一裝備的不同升級版本。包含戰鬥中的所有英雄，不只是你的。']],
+    ['read', ['Variables of the map', '地圖的變數'], 'script memory', ['Type of the damage, crit, buffs and debuffs with their size. Read directly from the memory of the script engine, never written.', '傷害類型、暴擊、Buff 和 Debuff 及其大小。直接從腳本引擎的記憶體讀取，從不寫入。']],
+    ['read', ['Names', '名稱'], 'players, skills, items', ['Player names for the list, names of skills and items as they are in the map.', '列表用的玩家名字，以及地圖裡的技能和物品名稱。']],
+    ['read', ['The game clock', '遊戲時鐘'], 'game time', ['So a pause doesn\'t count as fighting time.', '這樣暫停就不會算成戰鬥時間。']],
+    ['file', ['Its folder', '自己的資料夾'], 'Warcraft III\\TWRPGBossDamage', ['History, live file, one text report and the settings. Nothing outside this folder, except that it moves its own files of very old versions into it.', '歷史、即時檔案、一個文字報告和設定。不會寫到這個資料夾以外；唯一的例外是把很舊版本留下的自己的檔案移進來。']],
+    ['file', ['A shared note between two Warcrafts', '兩個魔獸之間的共用標記'], 'shared memory', ['A few numbers, so that only the newest Warcraft writes the live file when two are open.', '幾個數字而已；同時開兩個魔獸時，只讓最新的那個寫入即時檔案。']],
+    ['never', ['Connect to the internet', '連接網路'], '', ['It imports no network library. Check the list with the tool below: KERNEL32 and USER32 are all there is.', '它沒有匯入任何網路函式庫。可用下面的工具檢查：只有 KERNEL32 和 USER32。']],
+    ['never', ['Press keys, click, give orders', '按鍵、點擊、下命令'], '', ['There is no code for it, and none for reading your keyboard.', '沒有這類程式碼，也不會讀取你的鍵盤。']],
+    ['never', ['Change the map or the game\'s files', '修改地圖或遊戲檔案'], '', ['The eight changes exist only in the memory of the running game and are gone when it closes.', '八個改動只存在於執行中的遊戲記憶體，關閉遊戲就消失。']],
+    ['never', ['Change what the players share', '改變玩家共用的數值'], '', ['No health, damage, gold or items. If one player\'s game had other values than the rest, the match would split.', '不改血量、傷害、金錢或物品。如果某位玩家的數值與其他人不同，遊戲就會不同步。']],
+    ['never', ['Show hidden things', '顯示隱藏的東西'], '', ['It draws nothing in the game and doesn\'t touch the fog of war.', '它不在遊戲裡畫任何東西，也不碰戰爭迷霧。']],
+    ['never', ['Hide itself or start with Windows', '隱藏自己或隨 Windows 啟動'], '', ['No service, no registry entry, no second program. Delete the .mix and it is gone.', '沒有服務、沒有登錄檔項目、沒有其他程式。刪除 .mix 就完全移除。']]];
+  let only = '';
+  function drawTouch() {
+    $('filters').innerHTML = [['', ['Everything', '全部']], ...['change', 'read', 'file', 'never'].map(k => [k, KIND[k]])].map(([k, n]) => `<button class="btn" data-k="${k}" aria-pressed="${k === only}">${t(...n)}</button>`).join('');
+    $('filters').querySelectorAll('button').forEach(b => b.onclick = () => { only = b.dataset.k; drawTouch(); $('filters').querySelector(`[data-k="${only}"]`).focus(); });
+    $('touchlist').innerHTML = TOUCH.filter(q => !only || q[0] === only).map(q => `<details class="k-${q[0]}"><summary><b>${t(...KIND[q[0]])}</b><span>${esc(t(...q[1]))}</span><code>${esc(q[2])}</code></summary><div><p>${esc(t(...q[3]))}</p>${q[4] ? `<p>${esc(t(...JUMP))}</p>` : ''}</div></details>`).join('');
+  }
+
+  // ---- check a file: checksum, and the import table of a .mix
+  function imports(buf) {
+    const d = new DataView(buf), u8 = new Uint8Array(buf); if (d.getUint16(0, true) !== 0x5a4d) return null;
+    const pe = d.getUint32(60, true), ns = d.getUint16(pe + 6, true), opt = pe + 24, so = d.getUint16(pe + 20, true), S = []; if (d.getUint16(opt, true) !== 0x10b) return null;
+    for (let i = 0; i < ns; i++) { const q = opt + so + 40 * i; S.push([d.getUint32(q + 12, true), Math.max(d.getUint32(q + 8, true), d.getUint32(q + 16, true)), d.getUint32(q + 20, true)]); }
+    const off = r => { const s = S.find(s => r >= s[0] && r < s[0] + s[1]); return s ? r - s[0] + s[2] : -1; }, str = o => { let s = ''; while (u8[o]) s += String.fromCharCode(u8[o++]); return s; }, out = [];
+    for (let q = off(d.getUint32(opt + 104, true)); q > 0 && d.getUint32(q + 12, true); q += 20) { const l = []; for (let p = off(d.getUint32(q, true)), x; (x = d.getUint32(p, true)); p += 4) l.push(x >>> 31 ? '#' + (x & 65535) : str(off(x) + 2)); out.push([str(off(d.getUint32(q + 12, true))), l]); }
+    return out;
+  }
+  async function look(file) {
+    const o = $('out'); if (!file) return; const buf = await file.arrayBuffer(), sum = [...new Uint8Array(await crypto.subtle.digest('SHA-256', buf))].map(b => b.toString(16).padStart(2, '0')).join(''), hitName = Object.keys(SUMS).find(k => SUMS[k] === sum); let imp = null; try { imp = imports(buf); } catch (e) {}
+    const net = imp && imp.filter(q => /ws2|wsock|winhttp|wininet|urlmon|dnsapi/i.test(q[0]));
+    o.innerHTML = `<dl><dt>${t('File', '檔案')}</dt><dd>${esc(file.name)}, ${fmt(file.size)} ${t('bytes', '位元組')}</dd><dt>SHA-256</dt><dd><code>${sum}</code></dd><dt>${t('Result', '結果')}</dt><dd>${hitName ? `<span class="good">${t('Same as the published', '與公開版本相同：')} ${esc(hitName)}</span>` : `<span class="bad">${t('Not one of the files of @VERSION@.', '不是 @VERSION@ 的檔案。')}</span> ${t('It may be another version, or somebody changed it. Download it from the release page.', '可能是其他版本，或被人改過。請從發佈頁面下載。')}`}</dd>`
+      + (imp ? `<dt>${t('Uses from Windows', '使用的 Windows 功能')}</dt><dd>${imp.map(q => `<details><summary>${esc(q[0])} (${q[1].length})</summary><code>${q[1].map(esc).join(', ')}</code></details>`).join('')}<p>${net.length ? `<span class="bad">${t('Has network functions.', '含有網路功能。')}</span>` : `<span class="good">${t('No network library.', '沒有網路函式庫。')}</span>`} ${t('The list shows what a file can call directly. It is no proof by itself: LoadLibrary, GetProcAddress, TerminateProcess and the like come from the runtime library that Microsoft builds into every C++ program, and could be used to load more. That is why the source comes with it and builds to the same checksum.', '這份清單顯示檔案能直接呼叫的功能，但本身不是證明：LoadLibrary、GetProcAddress、TerminateProcess 等來自 Microsoft 內建於每個 C++ 程式的執行階段函式庫，也能用來載入其他東西。所以我們附上原始碼，並且能編譯出校驗碼相同的檔案。')}</p></dd>` : '') + '</dl>';
+  }
+  $('file').onchange = e => look(e.target.files[0]); ['dragover', 'dragleave', 'drop'].forEach(n => $('drop').addEventListener(n, e => { e.preventDefault(); $('drop').classList.toggle('over', n === 'dragover'); if (n === 'drop') look(e.dataTransfer.files[0]); }));
+
+  // ---- files
+  let keep = true; const FIGHT = SAMPLE.recent[0], SIZE = o => new TextEncoder().encode(JSON.stringify(o)).length;
+  const FILES = [['TWRPG_BossDamage_history.jsonl', ['Every finished fight, one line each', '每場結束的戰鬥，一場一行'], NUM.fight, 1], ['TWRPG_BossDamage_report.txt', ['The same as short text', '同樣內容的簡短文字版'], ['about 8 KB a fight', '每場約 8 KB'], 1], ['TWRPG_BossDamage_live.json', ['The running fight and the newest ones, for the page', '進行中和最近的戰鬥，供頁面讀取'], ['up to 1.6 MB, rewritten in place', '最多 1.6 MB，原地覆寫'], 0], ['TWRPGBossPhases.ini', ['Settings: phases of the bosses, save fights or not', '設定：首領階段、是否保存戰鬥'], ['2 KB', '2 KB'], 0]];
+  function drawFiles() {
+    $('keepOn').setAttribute('aria-pressed', keep); $('keepOff').setAttribute('aria-pressed', !keep);
+    $('filetable').innerHTML = `<tr><th>${t('File', '檔案')}</th><th>${t('What is in it', '內容')}</th><th>${t('Size', '大小')}</th></tr>` + FILES.map(f => `<tr class="${!keep && f[3] ? 'dim' : ''}"><td><code>${f[0]}</code></td><td>${!keep && f[3] ? t('Not written', '不寫入') : t(...f[1]) + (!keep && f[0].includes('live') ? t('; emptied when Warcraft closes', '；魔獸關閉時清空') : '')}</td><td class="n">${!keep && f[3] ? '–' : t(...f[2])}</td></tr>`).join('');
+  }
+  $('keepOn').onclick = () => { keep = true; drawFiles(); }; $('keepOff').onclick = () => { keep = false; drawFiles(); };
+  const KEYS = { ctb: ['What made the damage: every item, buff, debuff and passive, with its share per player and when it was on. By far the largest part.', '傷害的成因：每件裝備、Buff、Debuff 和被動，每位玩家的份額，以及什麼時候在身上。這是最大的部分。'], tl: ['The timeline: damage per player and type at up to 120 moments. The graph is drawn from it.', '時間軸：最多 120 個時間點上每位玩家、每種類型的傷害。圖表由此繪製。'], src: ['Sources: every skill, item, summon and basic attack, with its damage per player and phase.', '來源：每個技能、物品、召喚物和普通攻擊，依玩家和階段的傷害。'], phases: ['The phases of the boss with the damage of each player.', '首領的各個階段，以及每位玩家的傷害。'], players: ['Players: name, class, damage, number of hits. In this sample the names are replaced.', '玩家：名字、職業、傷害、攻擊次數。這個範例的名字已換掉。'], adds: ['Adds of the boss, recorded separately.', '首領的小怪，分開記錄。'], shb: ['Total of each hero\'s buffs over time.', '每位英雄給的 Buff 隨時間的合計。'], shd: ['Total of each hero\'s debuffs over time.', '每位英雄給的 Debuff 隨時間的合計。'], hb: ['What the team would lose without all buffs of one hero.', '拿掉某位英雄的全部 Buff 時，隊伍會少掉的傷害。'], hd: ['What the team would lose without all debuffs of one hero.', '拿掉某位英雄的全部 Debuff 時，隊伍會少掉的傷害。'], _: ['Boss, start, length, result and other small fields.', '首領、開始時間、長度、結果等小欄位。'] };
+  let key = 'players';
+  function drawKeys() {
+    const parts = {}; Object.entries(FIGHT).forEach(([k, v]) => { const g = KEYS[k] ? k : '_'; (parts[g] = parts[g] || {})[k] = v; }); const L = Object.entries(parts).map(([k, v]) => [k, SIZE(v)]).sort((a, b) => (a[0] === '_') - (b[0] === '_') || b[1] - a[1]), top = L[0][1];
+    $('keys').innerHTML = L.map(([k, n]) => `<button data-k="${k}" aria-pressed="${k === key}"><code>${k === '_' ? t('the rest', '其他') : k}</code><em style="width:${(n / top * 100).toFixed(1)}%"></em><span>${kb(n)}</span></button>`).join('');
+    $('keys').querySelectorAll('button').forEach(b => b.onclick = () => { key = b.dataset.k; drawKeys(); $('keys').querySelector(`[data-k="${key}"]`).focus({ preventScroll: true }); });
+    const v = key === '_' ? parts._ : FIGHT[key], first = Array.isArray(v) && v.length > 3 ? v.slice(0, 3) : v; let s = JSON.stringify(first, null, 1).replace(/\n\s+(-?[\d.]+|"[^"]{0,60}")(,?)(?=\n)/g, ' $1$2').replace(/\n\s*\]/g, ' ]'); if (s.length > 2600) s = s.slice(0, 2600) + ' …';
+    $('keybody').innerHTML = `<p>${esc(t(...KEYS[key]))}</p><pre tabindex="0">${esc(s)}${Array.isArray(v) && v.length > 3 ? '\n… ' + t(`${v.length - 3} more`, `還有 ${v.length - 3} 項`) : ''}</pre>`;
+  }
+
+  // ---- will it work for me
+  const FIT = { game: [['Warcraft III', 'Warcraft III'], [['ok', '1.28.5'], ['no1', 'another classic version|其他經典版本'], ['no2', 'Reforged']]], map: [['Map', '地圖'], [['ok', 'TWRPG 0.78g'], ['map', 'another version of TWRPG|其他版本的 TWRPG'], ['no3', 'another map|其他地圖']]], br: [['Browser', '瀏覽器'], [['ok', 'Chrome, Edge'], ['brave', 'Brave'], ['no4', 'Firefox, Safari'], ['phone', 'on a phone|手機']]], dir: [['Warcraft III is in', '魔獸的位置'], [['ok', 'any other folder|其他資料夾'], ['no5', 'C:\\Program Files …']]], os: [['System', '系統'], [['ok', 'Windows 10 / 11'], ['os', 'Linux or Mac with Wine|Linux 或 Mac（Wine）']]] };
+  const SAY = { no1: [2, 'The recorder checks Game.dll at the start and switches itself off with any version but 1.28.5.7680. Right-click Game.dll, Properties, Details to see yours.', '記錄器啟動時會檢查 Game.dll，不是 1.28.5.7680 就會停用。在 Game.dll 上按右鍵 → 內容 → 詳細資料，可以看到版本。'], no2: [2, 'Reforged loads no .mix files. There is no version for it, and none is planned.', 'Reforged 不載入 .mix 檔。沒有這個版本，也沒有計劃。'], map: [1, 'Damage per player is still counted if the bosses kept their ids. Skills, items, buffs and debuffs may be missing or wrong until the lists are made for that version.', '如果首領的 ID 沒變，每位玩家的傷害仍會計算。技能、物品、Buff 和 Debuff 可能缺少或錯誤，直到為該版本製作清單。'], no3: [2, 'It only knows the bosses of TWRPG.', '它只認識 TWRPG 的首領。'], brave: [1, 'Brave switches the needed feature off. It can be switched on at brave://flags (File System Access API), or use Edge, which every Windows has.', 'Brave 預設關閉所需的功能。可在 brave://flags 開啟（File System Access API），或使用 Windows 內建的 Edge。'], no4: [2, 'These browsers can\'t read a folder that keeps changing. Use Edge or Chrome for the meter page.', '這些瀏覽器無法持續讀取資料夾。請用 Edge 或 Chrome 開啟頁面。'], phone: [2, 'The page must run on the computer that Warcraft runs on.', '頁面必須在執行魔獸的電腦上開啟。'], no5: [2, 'Chrome and Edge refuse all folders inside Program Files, and Windows may stop the recorder from writing there. Copy the whole Warcraft III folder to, for example, C:\\Games\\Warcraft III and play from there.', 'Chrome 和 Edge 不允許開啟 Program Files 裡的資料夾，Windows 也可能阻止記錄器寫入。請把整個 Warcraft III 資料夾複製到例如 C:\\Games\\Warcraft III，從那裡遊玩。'], os: [1, 'Not tested. The recorder may work under Wine; the page needs Chrome or another Chromium browser there.', '未測試。記錄器在 Wine 下可能可以運作；頁面需要 Chrome 或其他 Chromium 瀏覽器。'] };
+  const pick = { game: 'ok', map: 'ok', br: /Mobi|Android/.test(navigator.userAgent) ? 'phone' : window.showDirectoryPicker ? 'ok' : navigator.brave ? 'brave' : 'no4', dir: 'ok', os: /Windows/.test(navigator.userAgent) ? 'ok' : 'os' };
+  function drawFit() {
+    $('fitform').innerHTML = Object.entries(FIT).map(([k, [n, o]]) => `<label>${t(...n)}<select data-k="${k}">${o.map(([v, s]) => `<option value="${v}"${pick[k] === v ? ' selected' : ''}>${esc(s.split('|')[lang === 'zh' ? 1 : 0] || s.split('|')[0])}</option>`).join('')}</select></label>`).join('');
+    $('fitform').querySelectorAll('select').forEach(s => s.onchange = () => { pick[s.dataset.k] = s.value; drawAnswer(); }); drawAnswer();
+  }
+  function drawAnswer() {
+    const l = Object.values(pick).filter(v => v !== 'ok').map(v => SAY[v]), w = Math.max(0, ...l.map(q => q[0])); $('answer').className = 'answer k-' + ['file', 'read', 'change'][w];
+    $('answer').innerHTML = `<h3>${[t('Yes. Everything fits.', '可以，全部符合。'), t('Partly.', '部分可以。'), t('Not like this.', '這樣不行。')][w]}</h3>` + (l.length ? '<ul>' + l.map(q => `<li>${esc(t(q[1], q[2]))}</li>`).join('') + '</ul>' : `<p>${t('Follow the guide for beginners: it takes a few minutes.', '照著新手教學做，幾分鐘就好。')}</p>`);
+  }
+  function drawMem() {
+    const M = NUM.space, p = v => (v / 4096 * 100).toFixed(3) + '%'; $('mem').innerHTML = `<div class="space" role="img" aria-label="${t('Address space of Warcraft III', '魔獸的位址空間')}"><span style="width:${p(M.low)};background:var(--never);opacity:.55"></span><span style="width:${p(M.recLow)};min-width:3px;background:var(--change)"></span><span style="width:${p(2048 - M.low - M.recLow)}"></span><span style="width:2px;background:var(--ink)"></span><span style="flex:1"></span><span style="width:${p(M.recHigh)};min-width:3px;background:var(--change)"></span></div><div class="scale"><span>0</span><span>2 GB</span><span>4 GB</span></div><p style="margin-top:8px;max-width:none"><b style="color:var(--change)">■</b> ${t(`the recorder: ${M.recLow} MB below 2 GB, ${M.recHigh} MB above`, `記錄器：2 GB 以下 ${M.recLow} MB，以上 ${M.recHigh} MB`)} &nbsp; <b style="color:var(--never)">■</b> ${t(`TWRPG after loading the map: about ${fmt(M.low)} of the lower 2,048 MB`, `載入 TWRPG 地圖後：2 GB 以下的 2,048 MB 約用掉 ${fmt(M.low)} MB`)}</p>`;
+  }
+
+  function setLang(l) {
+    lang = l; try { localStorage.setItem('twrpg_meter_lang', l); } catch (e) {} const H = document.documentElement; H.dataset.lang = l; H.lang = l === 'zh' ? 'zh-Hant' : 'en'; $('en').setAttribute('aria-pressed', l === 'en'); $('zh').setAttribute('aria-pressed', l === 'zh');
+    drawHit(); drawTouch(); drawFiles(); drawKeys(); drawFit(); drawMem();
+  }
+  $('en').onclick = () => { setLang('en'); loadMeter(); }; $('zh').onclick = () => { setLang('zh'); loadMeter(); }; setLang(lang); loadMeter();
+})();
+</script>
+</body>
+</html>
