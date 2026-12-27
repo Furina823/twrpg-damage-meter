@@ -11,9 +11,12 @@
 #include "formulas.h"
 #include "names.h"
 #include "shared.h"
+struct NamePair { char a[4], b[4]; };       // map079a.h, map079b.h: what a later map calls something of 0.78g
 #include "map079a.h"
+#include "map079b.h"
 typedef unsigned char u8; typedef unsigned short u16; typedef unsigned int u32;
-#define VERSION "v1.1.0"
+#define VERSION "v1.1.1"
+template<class T, int N> constexpr int Count(T(&)[N]) { return N; }
 static u8* g_game; static char g_dir[MAX_PATH]; static CRITICAL_SECTION g_cs; static DWORD g_main;
 static bool g_dirty = true; struct Lock { Lock() { EnterCriticalSection(&g_cs); } ~Lock() { LeaveCriticalSection(&g_cs); } };
 static bool Bad(const void* p, size_t n) { if ((u32)p < 0x10000) return true; __try { volatile u8 a = *(const u8*)p; a = ((const u8*)p)[n - 1]; } __except (1) { return true; } return false; }
@@ -198,11 +201,12 @@ enum { VARS(X) V_N };
 #define X(id,name,arr) { name, arr },
 static struct { const char* name; int arr; } kVar[] = { VARS(X) };
 #undef X
-// All tables and the page use the script names of map 0.78g; 0.79a (the same script, scrambled anew) is translated where its names come in (map079a.h, made by make_map.py)
-static bool g_79;       // the running map is 0.79a
-template<int N> static const char* Pair(const NamePair(&t)[N], const char* s) { int a = 0, b = N - 1; while (a <= b) { int m = (a + b) / 2, c = strcmp(t[m].a, s); if (!c) return t[m].b; if (c < 0) a = m + 1; else b = m - 1; } return s; }
-static const char* VarHere(const char* s, bool n) { return n && s[0] ? Pair(kVar79, s) : s; }        // a variable of 0.78g: its name in the running map
-static const char* FnWas(const char* s) { return g_79 ? Pair(kFn79, s) : s; }                       // a function of the running map: its name in 0.78g
+// All tables and the page use the script names of map 0.78g; later maps (the same script, scrambled anew each time) are translated where their names come in (map079a.h, map079b.h, made by make_map.py)
+static const struct MapNames { const char* ver; const NamePair* var; int nvar; const NamePair* fn; int nfn; } kMaps[] = { { "0.78g" }, { "0.79a", kVar79, Count(kVar79), kFn79, Count(kFn79) }, { "0.79b", kVar79b, Count(kVar79b), kFn79b, Count(kFn79b) } };
+static int g_map;       // the running map: its place in kMaps
+static const char* Pair(const NamePair* t, int n, const char* s) { int a = 0, b = n - 1; while (a <= b) { int m = (a + b) / 2, c = strcmp(t[m].a, s); if (!c) return t[m].b; if (c < 0) a = m + 1; else b = m - 1; } return s; }
+static const char* VarHere(const char* s, int map) { return s[0] ? Pair(kMaps[map].var, kMaps[map].nvar, s) : s; }        // a variable of 0.78g: its name in that map
+static const char* FnWas(const char* s) { return Pair(kMaps[g_map].fn, kMaps[g_map].nfn, s); }                       // a function of the running map: its name in 0.78g
 static Var* g_v[V_N]; static void *g_vm, *g_vmGame; static u8* g_vmBase; static bool g_vars, g_src, g_items, g_stats, g_crit; static u32 g_nextTry; static int g_boxFmt = 0; static u32* g_codeBase;
 #define I(id) (g_v[V_##id]->i)
 #define A(id, n) AI(g_v[V_##id], n)
@@ -221,13 +225,13 @@ static bool Js()            // are the script variables of this game's map known
     if (!names) { names = true; struct { const char* s; int from, n; } o[] = { { n_script, V_P, 4 }, { n_source, V_Ge, 8 }, { n_item, V_JV, 6 }, { n_stat, V_E3, V_MP - V_E3 } };       // names of another map version, from the ini
         for (int i = 0; i < 4; i++) { strcpy(buf[i], o[i].s); int k = 0; for (char* s = strtok(buf[i], ", "); s && k < o[i].n; s = strtok(0, ", ")) kVar[o[i].from + k++].name = s; } kVar[V_Cb].name = n_combat; }
     __try { for (int m = 0; m < 8 && !g_vars; m++) {
-        u8* v = (u8*)list[m]; if (Bad(v, 0x28A0)) continue; void* t = *(void**)(v + 0x285C); if (Bad(t, 0x28)) continue; int fit[2] = { 0, 0 }; for (int k = 0; k < 2; k++) for (int i = 0; i < V_N; i++) { Var* x = e_find(t, VarHere(kVar[i].name, k)); fit[k] += x && (kVar[i].arr ? x->type - 9 <= 4 : x->type - 4 <= 4); }
-        g_79 = fit[1] > fit[0]; int miss = 0; if (!e_find(t, VarHere(kVar[V_P].name, g_79)) || !e_find(t, VarHere(kVar[V_UC].name, g_79))) continue;
-        if (fit[g_79] * 10 < V_N * 9 && !n_script[0]) { static u32 said; if (said != g_gameNo + 1) { said = g_gameNo + 1; Log("script variables: this map fits neither 0.78g (%d of %d) nor 0.79a (%d): left alone", fit[0], V_N, fit[1]); } continue; }      // names by chance would give wrong numbers
-        for (int i = 0; i < V_N; i++) { Var* x = e_find(t, VarHere(kVar[i].name, g_79)); if (x && (kVar[i].arr ? x->type - 9 > 4 : x->type - 4 > 4)) { Log("script variable %s: unexpected type %u", kVar[i].name, x->type); x = 0; } if (!x) { Log("script variable %s: not found", kVar[i].name); miss++; } g_v[i] = x; }
+        u8* v = (u8*)list[m]; if (Bad(v, 0x28A0)) continue; void* t = *(void**)(v + 0x285C); if (Bad(t, 0x28)) continue; int fit[Count(kMaps)] = {}, best = 0; for (int k = 0; k < Count(kMaps); k++) { for (int i = 0; i < V_N; i++) { Var* x = e_find(t, VarHere(kVar[i].name, k)); fit[k] += x && (kVar[i].arr ? x->type - 9 <= 4 : x->type - 4 <= 4); } if (fit[k] > fit[best]) best = k; }
+        g_map = best; int miss = 0; if (!e_find(t, VarHere(kVar[V_P].name, g_map)) || !e_find(t, VarHere(kVar[V_UC].name, g_map))) continue;
+        if (fit[g_map] < V_N - 1 && !n_script[0]) { static u32 said; if (said != g_gameNo + 1) { said = g_gameNo + 1; Log("script variables: this map fits none of the known ones (best %s, %d of %d): left alone", kMaps[g_map].ver, fit[g_map], V_N); } continue; }      // a known map fits completely (one name may be another in the ini: Combat); in an unknown one many names exist by chance (0.79b with those of 0.79a: 108 of 125) and would give wrong numbers
+        for (int i = 0; i < V_N; i++) { Var* x = e_find(t, VarHere(kVar[i].name, g_map)); if (x && (kVar[i].arr ? x->type - 9 > 4 : x->type - 4 > 4)) { Log("script variable %s: unexpected type %u", kVar[i].name, x->type); x = 0; } if (!x) { Log("script variable %s: not found", kVar[i].name); miss++; } g_v[i] = x; }
         auto all = [](int a, int b) { for (int i = a; i <= b; i++) if (!g_v[i]) return false; return true; };
         g_vars = all(V_P, V_WP); if (!g_vars) continue; g_vmBase = v; g_codeBase = 0; g_src = all(V_Bd, V_BYr) && e_loadInt; g_items = g_src && all(V_JV, V_UY); g_stats = g_items && all(V_E3, V_AN); g_crit = g_stats && all(V_MP, V_N - 1); if (g_stats) FindNames(t);
-        Log("map script variables found (map %s, VM %d): kinds %d, sources %d, items %d, combat %d, contributions %d; %d missing", g_79 ? "0.79a" : "0.78g", m, g_vars, g_src, g_items, !!g_v[V_Cb], g_stats, miss); } } __except (1) { Log("script variables: exception"); g_vars = g_src = g_items = g_stats = false; }
+        Log("map script variables found (map %s, VM %d): kinds %d, sources %d, items %d, combat %d, contributions %d; %d missing", kMaps[g_map].ver, m, g_vars, g_src, g_items, !!g_v[V_Cb], g_stats, miss); } } __except (1) { Log("script variables: exception"); g_vars = g_src = g_items = g_stats = false; }
     return g_vars;
 }
 static int LI(int t, int a, int b) { return e_loadInt(t, a, b); }
@@ -268,15 +272,14 @@ static int CtbOf(int kind, int on, u32 id, int by, const char* name = 0, bool ma
 }
 // records ("StatModifier"): the owners of the stat bonuses. A snapshot, renewed on the main thread every 400 ms or when an unknown one appears.
 enum { NI = 8192 }; static u16 r_ofStat[NI], r_buff[NI]; static u8 r_ix[NI]; static DWORD r_none[NI]; static u16 r_ctb[NI], r_next[NI], r_first[NI]; static int r_q[NI], r_n; static u32 r_tick; static void* r_vm; static bool r_ok, r_now;
-template<class T, int N> constexpr int Count(T(&)[N]) { return N; }
 static Var *v_buff[Count(kBuffVar)], *v_stat[Count(kStatArr)], *v_stage[Count(kStageArr)]; static bool g_names;       // the script variables of names.h
 static Var* v_arm[5];       // armour of a physical hit: penetration list by hero, "the engine took the armour off already", amount without armour (known?, value), share of damage the target's armour lets through
 static struct { Var *v, *idx, *flag; bool ok; u32 id; } s_sh[Count(kShared)];        // counters of the bonuses that are added straight to a shared number (shared.h)
 static void FindNames(void* t)
 {
-    int miss = 0; for (int i = 0; i < Count(kShared); i++) { const SharedRow& r = kShared[i]; auto& q = s_sh[i]; q.ok = true; q.id = Code4(r.id); auto f = [&](const char* n) -> Var* { if (!n[0]) return 0; Var* x = e_find(t, VarHere(n, g_79)); if (!x || x->type - 9 > 4) { q.ok = false; return 0; } return x; }; q.v = f(r.var); q.idx = f(r.idx); q.flag = f(r.flag); miss += !q.ok; } if (miss) Log("shared bonuses: %d of %d counters not found", miss, Count(kShared));
-    const char* an[5] = { "zG", "A_G", "AFg", "AFh", "ChI" }; for (int i = 0; i < 5; i++) { v_arm[i] = e_find(t, VarHere(an[i], g_79)); if (v_arm[i] && v_arm[i]->type - 9 > 4) v_arm[i] = 0; }
-    auto look = [&](const NameRow* r, Var** v, int n, bool arr) { int k = 0; for (int i = 0; i < n; i++) { Var* x = e_find(t, VarHere(r[i].var, g_79)); v[i] = x && (arr ? x->type - 9 <= 4 : x->type - 4 <= 4) ? x : 0; k += !!v[i]; } return k; };
+    int miss = 0; for (int i = 0; i < Count(kShared); i++) { const SharedRow& r = kShared[i]; auto& q = s_sh[i]; q.ok = true; q.id = Code4(r.id); auto f = [&](const char* n) -> Var* { if (!n[0]) return 0; Var* x = e_find(t, VarHere(n, g_map)); if (!x || x->type - 9 > 4) { q.ok = false; return 0; } return x; }; q.v = f(r.var); q.idx = f(r.idx); q.flag = f(r.flag); miss += !q.ok; } if (miss) Log("shared bonuses: %d of %d counters not found", miss, Count(kShared));
+    const char* an[5] = { "zG", "A_G", "AFg", "AFh", "ChI" }; for (int i = 0; i < 5; i++) { v_arm[i] = e_find(t, VarHere(an[i], g_map)); if (v_arm[i] && v_arm[i]->type - 9 > 4) v_arm[i] = 0; }
+    auto look = [&](const NameRow* r, Var** v, int n, bool arr) { int k = 0; for (int i = 0; i < n; i++) { Var* x = e_find(t, VarHere(r[i].var, g_map)); v[i] = x && (arr ? x->type - 9 <= 4 : x->type - 4 <= 4) ? x : 0; k += !!v[i]; } return k; };
     int a = look(kBuffVar, v_buff, Count(kBuffVar), false), b = look(kStatArr, v_stat, Count(kStatArr), true), c = look(kStageArr, v_stage, Count(kStageArr), true);
     g_names = a == Count(kBuffVar) && b == Count(kStatArr) && c == Count(kStageArr); if (!g_names) Log("names: this is another version of the map (%d %d %d variables found) - buffs without a name of their own show a number", a, b, c);
 }

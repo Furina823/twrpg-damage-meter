@@ -1,5 +1,11 @@
 # Changes
 
+## 1.1.1 (2026-12-27)
+
+- **Works with map 0.79b too, and still with 0.78g and 0.79a.** Version 1.1.0 shows no skills, items and buffs in 0.79b, because every new map gives its script other names. Not tested yet: a real boss fight in 0.79a or 0.79b. Checked is that each map is recognised and that everything the recorder reads there is found.
+- **No wrong numbers in maps it doesn't know.** 1.1.0 could have taken a new map version for a similar one. Now skills, items and buffs are left out until the recorder knows the map.
+- The page and the damage numbers did not change. Coming from 1.1.0 you only need the new `.mix`; from an older version you need the page too. Your saved fights stay.
+
 ## 1.1.0 (2026-12-27)
 
 - **Works with map 0.79a, and still with 0.78g.** The recorder finds out by itself which map is running. Not tested yet: a real boss fight in 0.79a. Checked is that the map is recognised and that everything the recorder reads there is found.

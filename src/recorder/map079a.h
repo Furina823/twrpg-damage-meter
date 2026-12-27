@@ -1,5 +1,4 @@
-// made by make_map.py: what the script of map 0.79a calls the things that all tables here name as in 0.78g. _..: only in 0.79a
-struct NamePair { char a[4], b[4]; };
+// made by make_map.py: what the script of map 0.79a calls the things that all tables here name as in 0.78g. _..: not in 0.78g
 // variables: name in 0.78g -> name in 0.79a
 static const NamePair kVar79[] = {
 {"A00","A1x"}, {"A0D","A09"}, {"A0H","A1D"}, {"A0l","A1i"}, {"A0n","A1k"}, {"A0y","A1v"}, {"A0z","A1w"}, {"A1B","A17"}, {"A1N","A2J"}, {"A1S","A2O"},

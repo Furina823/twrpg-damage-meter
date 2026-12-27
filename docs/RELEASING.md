@@ -13,16 +13,16 @@ For whoever looks after this repository. The commands are for PowerShell, in the
    python tools/release.py
    ```
 
-   The result is in `dist\`: `TWRPGBossDamage_v1.1.0.zip`, `How_it_works.html`, `SHA256SUMS.txt`.
+   The result is in `dist\`: `TWRPGBossDamage_v1.1.1.zip`, `How_it_works.html`, `SHA256SUMS.txt`.
 5. **Look for names.** Nothing with the names of real players may be published. Recordings only go through `tools/anonymise.py`; pictures only show the sample fight, with labels like *DPS 1* and *Support 1* in place of the classes.
-6. **Save the state and publish** (put your version in place of `v1.1.0`):
+6. **Save the state and publish** (put your version in place of `v1.1.1`):
 
    ```powershell
    git add -A
-   git commit -m "v1.1.0"
-   git tag v1.1.0
-   git push origin main v1.1.0
-   gh release create v1.1.0 dist/TWRPGBossDamage_v1.1.0.zip dist/How_it_works.html dist/SHA256SUMS.txt --title "TWRPG Damage Meter v1.1.0" --notes-file CHANGELOG.md
+   git commit -m "v1.1.1"
+   git tag v1.1.1
+   git push origin main v1.1.1
+   gh release create v1.1.1 dist/TWRPGBossDamage_v1.1.1.zip dist/How_it_works.html dist/SHA256SUMS.txt --title "TWRPG Damage Meter v1.1.1" --notes-file CHANGELOG.md
    ```
 
    Not sure yet? Add `--draft`: then only you see the release until you click **Publish** on GitHub.
