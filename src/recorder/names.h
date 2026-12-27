@@ -2,10 +2,10 @@
 struct NameRow { const char* var; const char id[5]; unsigned char how; };      // how, for stats: stat list x 10 + whose number it is kept under
 static const NameRow kBuffVar[] = {
 {"Ce","A01E",0},{"Aau","A0QN",0},{"AF0","I01M",0},{"tW","I024",0},{"pN","A0K7",0},{"AF3","A01E",0},
-{"AtF","A0TQ",0},{"zj","H00Z",0},{"A_2","H065",0},{"AtG","A1AZ",0},{"tf","H00Z",0},{"tg","A1AW",0},
+{"AtF","A0TQ",0},{"zj","A05P",0},{"A_2","H065",0},{"AtG","A1AZ",0},{"tf","H00Z",0},{"tg","A1AW",0},
 {"fd","A113",0},{"BAM","A0QB",0},{"ti","A115",0},{"Abn","I099",0},{"BAU","I0JZ",0},{"Ata","brag",0},
 {"APH","I0LX",0},{"hj","H09N",0},{"BAr","I01S",0},{"AGJ","I0IL",0},{"zn","I02J",0},{"Ab2","I01Y",0},
-{"APV","I0CT",0},{"AGK","I018",0},{"zq","A05L",0},{"AuB","Aspb",0},{"BBD","Aspb",0},{"AuC","Aspb",0},
+{"APV","I0CT",0},{"AGK","I018",0},{"zq","A05L",0},{"AuB","A09G",0},{"BBD","A09E",0},{"AuC","A09F",0},
 {"Ab7","Aspb",0},{"AuD","A0K3",0},{"AuQ","A13W",0},{"APq","A00R",0},{"BBo","A02F",0},{"APs","A0YH",0},
 {"APw","A01Z",0},{"Auo","I0PA",0},{"AGQ","I0IQ",0},{"AP0","I0AW",0},{"Auz","I0LM",0},{"mK","A0GN",0},
 {"fk","A0AM",0},{"Ac0","A0M9",0},{"Au8","A0M9",0},{"AGa","I018",0},{"zz","A016",0},{"AvA","A0WB",0},
@@ -13,7 +13,7 @@ static const NameRow kBuffVar[] = {
 {"AQl","A0Q5",0},{"BDP","A02O",0},{"AGv","A170",0},{"BDe","A170",0},{"jz","I0QI",0},{"Av4","A0TT",0},
 {"BD7","A0TT",0},{"AAM","A125",0},{"Av9","A129",0},{"hv","A0DY",0},{"AwQ","I0OV",0},{"AAQ","I00W",0},
 {"Awa","I012",0},{"AAR","I0EI",0},{"AAS","I00Z",0},{"py","I032",0},{"BEl","A1BH",0},{"AHK","A01S",0},
-{"ARX","A0VI",0},{"ARe","I0LG",0},{"ARh","I0N3",0},{"AHR","I02A",0},{"ARm","I01O",0},{"mc","I022",0},
+{"ARX","A0VI",0},{"ARe","I0LG",0},{"ARh","engs",0},{"AHR","I02A",0},{"ARm","I01O",0},{"mc","I022",0},
 {"AHS","A074",0},{"AAi","I02G",0},{"me","I01V",0},{"BFT","I0B8",0},{"AAl","I0ON",0},{"ARw","I0ET",0},
 {"AAt","A0AG",0},{"AAu","A00N",0},{"Af0","A11L",0},{"BGF","A197",0},{"BGT","A0C0",0},{"ASU","A13R",0},
 {"Axn","A00B",0},{"AgP","A178",0},{"Axo","H00H",0},{"j6","H00H",0},{"AHs","A00I",0},{"AA7","I078",0},

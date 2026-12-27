@@ -13,8 +13,8 @@ For whoever looks after this repository. The commands are for PowerShell, in the
    python tools/release.py
    ```
 
-   The result is in `dist\`: `TWRPGBossDamage_v1.0.1.zip`, `How_it_works.html`, `SHA256SUMS.txt`.
-5. **Look for names.** Nothing with the names of real players may be published. Recordings only go through `tools/anonymise.py`; pictures only show the sample fight.
+   The result is in `dist\`: `TWRPGBossDamage_v1.1.0.zip`, `How_it_works.html`, `SHA256SUMS.txt`.
+5. **Look for names.** Nothing with the names of real players may be published. Recordings only go through `tools/anonymise.py`; pictures only show the sample fight, with labels like *DPS 1* and *Support 1* in place of the classes.
 6. **Save the state and publish** (put your version in place of `v1.1.0`):
 
    ```powershell

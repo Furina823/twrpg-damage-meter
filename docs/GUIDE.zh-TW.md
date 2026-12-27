@@ -27,7 +27,7 @@
 
 ## 2. 安裝
 
-1. 從[發佈頁面](../../../releases/latest)下載 `TWRPGBossDamage_v1.0.1.zip`。
+1. 從[發佈頁面](../../../releases/latest)下載 `TWRPGBossDamage_v1.1.0.zip`。
 2. 在 zip 上按右鍵 → **解壓縮全部** → **解壓縮**。不要直接在 zip 裡操作。
 3. **關閉魔獸。**
 4. 把 `TWRPGBossDamage.mix` 複製到 Warcraft III 資料夾，放在 `Game.dll` 旁邊。如果已經有名稱相似的舊檔案，請刪除舊的，只能有一個。
@@ -83,14 +83,52 @@ Warcraft III
 | Buff | 選一位英雄：每個 Buff 什麼時候在身上、誰給的、值多少傷害。選**全隊**可看誰幫了誰 |
 | 首領身上的 Debuff | Debuff 也一樣 |
 
-![傷害分解：每位玩家的技能和物品](images/breakdown.png)
-
-![全隊的 Buff：誰給了誰多少](images/buffs.png)
-
 - 標題旁的 **?** 有說明。滑鼠移到每一行上可看細節。
 - 技能旁的小字母是它的按鍵。
 - 同一局有相同職業時會加上編號：逐光 1、逐光 2，數據不會混在一起。
 - 右上角：中文或英文、淺色或深色，以及有完整細節的**說明**。
+
+各區塊的圖片（玩家和職業已匿名；[全部在一張圖](images/full.zh-TW.png)）：
+
+**總覽。** 首領、血量、階段和四個主要數字。
+
+![總覽](images/overview.zh-TW.png)
+
+**玩家傷害。** 上方的按鈕可切換到小怪。
+
+![玩家傷害](images/players.zh-TW.png)
+
+**階段傷害。** 每位玩家在每個階段的傷害。
+
+![階段傷害](images/phases.zh-TW.png)
+
+**傷害曲線。** 點兩個位置，就只看中間那一段。
+
+![傷害曲線](images/time.zh-TW.png)
+
+**傷害分解。** 這裡展開了第一位玩家：每個技能和物品。
+
+![傷害分解](images/breakdown.zh-TW.png)
+
+**傷害構成。** 一位英雄的傷害從哪裡來。
+
+![傷害構成](images/composition.zh-TW.png)
+
+**裝備。** 每件裝備增加了多少。
+
+![裝備](images/equipment.zh-TW.png)
+
+**一位英雄的 Buff。** 每個 Buff 什麼時候在身上、多大、誰給的、值多少傷害。
+
+![一位英雄的 Buff](images/buffs.zh-TW.png)
+
+**全隊的 Buff。** 誰給了誰多少。
+
+![全隊的 Buff](images/buffs-team.zh-TW.png)
+
+**首領身上的 Debuff。** 每個 Debuff 的時間，以及所選英雄因此多打的傷害。
+
+![首領身上的 Debuff](images/debuffs.zh-TW.png)
 
 ## 6. 不保存任何記錄
 
@@ -117,7 +155,7 @@ Warcraft III
 |---|---|
 | 選資料夾時出現「…包含系統檔案」 | 魔獸在 `C:\Program Files` 裡，請看[第 1 步](#1-先確認能不能用) |
 | 啟動遊戲後沒有 `TWRPGBossDamage` 資料夾 | 記錄器沒有載入。`.mix` 是不是就在 `Game.dll` 旁邊，而不是在另一個資料夾裡？檔案還在嗎，是否被防毒軟體刪除？ |
-| 資料夾有了，但頁面一直沒有戰鬥 | 確認 `Game.dll` 的版本（[第 1 步](#1-先確認能不能用)）和地圖是 TWRPG 0.78g。你選的是真正在玩的那個 Warcraft III 資料夾嗎？ |
+| 資料夾有了，但頁面一直沒有戰鬥 | 確認 `Game.dll` 的版本（[第 1 步](#1-先確認能不能用)）和地圖是 TWRPG 0.78g 或 0.79a。你選的是真正在玩的那個 Warcraft III 資料夾嗎？ |
 | **等待開局** | 一切正常，地圖載入後會自動繼續 |
 | **等待記錄器的檔案** | 選錯資料夾，或複製 `.mix` 後還沒啟動過魔獸 |
 | **舊的魔獸還在執行** | 之前關掉的魔獸還在背景中，新的一局仍會正常記錄。要結束它：工作管理員 → 較舊的 Warcraft III → **結束工作** |

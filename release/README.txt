@@ -1,11 +1,11 @@
-﻿TWRPG Damage Meter  -  version v1.0.1 (2026-12-26)
+﻿TWRPG Damage Meter  -  version v1.1.0 (2026-12-27)
 ===============================================
 Shows who did how much damage on the end-game bosses of TWRPG (Duke, Gaia, Arcane Construct, Styrix,
 Kamael) and why it was that high. Also works on the Training Dummy.
 
 What you need
   - Windows and Warcraft III 1.28.5
-  - the map TWRPG 0.78g
+  - the map TWRPG 0.78g or 0.79a
   - Chrome or Edge (every Windows has Edge)
   Warcraft III Reforged does not work.
 
@@ -72,13 +72,13 @@ Good to know
   - Unofficial, made by a player. Whether you may use it on a platform is up to that platform's rules.
 
 
-TWRPG 傷害統計  -  版本 v1.0.1（2026-12-26）
+TWRPG 傷害統計  -  版本 v1.1.0（2026-12-27）
 =========================================
 顯示 TWRPG 終局首領（爵、土、馬、判官、大天使）戰鬥中每個人打了多少傷害，以及為什麼這麼高。也可用在訓練木樁。
 
 需要什麼
   - Windows 和 Warcraft III 1.28.5
-  - 地圖 TWRPG 0.78g
+  - 地圖 TWRPG 0.78g 或 0.79a
   - Chrome 或 Edge（Windows 內建 Edge）
   不支援 Warcraft III 重製版（Reforged）。
 

@@ -1,5 +1,13 @@
 # Changes
 
+## 1.1.0 (2026-12-27)
+
+- **Works with map 0.79a, and still with 0.78g.** The recorder finds out by itself which map is running. Not tested yet: a real boss fight in 0.79a. Checked is that the map is recognised and that everything the recorder reads there is found.
+- **The page names attack power and max HP that a buff or item gives.** Paladin's Aura of Retribution only showed its key; now it says *attack power +8%*. The same for Eye of the Blood God, Eye of the Reaper, Harvester's Mask, Primordial Heart, Plates of Dawn, Fruit of Fire, Golden Fruit, Light Breeze and others. Fights you saved before get most of it too.
+- **Right names in new fights:** the Paladin's auras of Awakening, Protection and Restoration (all three were called Aura of Retribution), Guardian Scout's aura, and Seal of Corruption (its damage was listed under Calamity).
+- The damage numbers did not change.
+- You need both files, the new `.mix` and the new page. Your saved fights stay.
+
 ## 1.0.1 (2026-12-26)
 
 - **Fixed: the switch "Save fights: On / Off" was missing on the page.** Chrome and Edge hide `.ini` files from pages, and the setting was in one. It now has its own file, `TWRPG_BossDamage_settings.txt`. If you had set `SaveHistory=0` in the `.ini`, it is taken over.

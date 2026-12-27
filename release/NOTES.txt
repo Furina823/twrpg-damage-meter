@@ -1,4 +1,4 @@
-﻿TWRPG Damage Meter - how it works (notes)  -  v1.0.1, 2026-12-26
+﻿TWRPG Damage Meter - how it works (notes)  -  v1.1.0, 2026-12-27
 ===============================================================
 
 How it gets into the game
@@ -80,7 +80,7 @@ Damage types (Breakdown, below the graph)
   - Items: the map doesn't name item damage (its -r2 shows it as 기타 피해, and counts some item
     hits as basic attacks). The recorder looks at which map functions were running when the hit was
     made and checks them against a list of the map's functions that belong to one item (built from the
-    0.78g map). Item hits the map flags as attacks count under the item too: Ordius 6/6
+    0.78g map and matched to 0.79a). Item hits the map flags as attacks count under the item too: Ordius 6/6
     explosion, Exsolus Absolute Mark, Ancient Hourglass extra strikes. Hits an item hands to the map's
     shared delayed-hit timer (Heaven's Fist, Ring of Divine Winds) can't be traced yet and count as
     basic attacks.
@@ -152,12 +152,18 @@ Training Dummy
     memory; nothing is written to the history or the report.
 
 Version
+  1.1.0: works with the maps 0.78g and 0.79a; it recognises the map by itself. No boss fight in 0.79a has been
+         tested yet, only that the map is recognised and everything it reads there is found.
+         The page now also names attack power and max HP that a buff or item gives (Paladin's Aura of
+         Retribution: attack power +8%). The Paladin's other three auras, Guardian Scout's aura and the damage
+         of Seal of Corruption get their right names in new fights. The damage numbers did not change.
   1.0.1: the "Save fights" switch was missing on the page. Chrome and Edge hide .ini files from pages, so the
          setting now has its own .txt file. Nothing else changed.
   1.0.0: the first public version.
 
-Memory, speed, stability (measured 2026-12-26)
-  - Memory of Warcraft below 2 GB: 10 MB, or 12 MB with a long history (7.7 MB of it are the recorder file
+Memory, speed, stability (measured 2026-12-26 with 1.0.1; the 0.5 MB that
+1.1.0 needs more are added)
+  - Memory of Warcraft below 2 GB: 10.5 MB, or 12.5 MB with a long history (8.3 MB of it are the recorder file
     and its tables). Above 2 GB: 8 MB for a fight, and 8 MB more for every further boss, add or dummy
     recorded at the same moment (at most eight). TWRPG itself takes about 1,930 of the lower 2,048 MB once
     the map has loaded.
@@ -174,7 +180,7 @@ Limits
   - Only players running the .mix see the meter, but they record everyone's damage.
 
 
-TWRPG 傷害統計 - 運作方式說明（v1.0.1，2026-12-26）
+TWRPG 傷害統計 - 運作方式說明（v1.1.0，2026-12-27）
 ===============================================
 
 它如何進入遊戲
@@ -234,7 +240,7 @@ TWRPG 傷害統計 - 運作方式說明（v1.0.1，2026-12-26）
   - 傷害來源：每次傷害來自哪個技能／物品／召喚物／普通攻擊，和地圖自己的 -r2 讀法相同。
     技能觸發的效果（例如光之追尋者 Q 觸發的死亡擁抱）是獨立的來源，類型也分開。
   - 物品：地圖不會標明物品傷害（-r2 顯示為「기타 피해」，有些物品傷害還算成普通攻擊）。記錄器會查看
-    造成傷害時正在執行的地圖函式，並對照一份「只屬於某個物品的地圖函式」清單（由 0.78g 地圖產生）。
+    造成傷害時正在執行的地圖函式，並對照一份「只屬於某個物品的地圖函式」清單（由 0.78g 地圖產生，並與 0.79a 對應）。
     地圖標記為攻擊的物品傷害也算在物品下：Ordius 6/6 爆炸、Exsolus 絕對印記、Ancient Hourglass 額外攻擊。
     物品交給地圖共用延遲命中計時器的傷害（Heaven's Fist、Ring of Divine Winds）暫時無法追溯，算成普通攻擊。
     物品和它的合成材料（較低版本）共用的程式屬於該合成鏈最上層的物品：例如 Animus 的靈魂球、
@@ -286,12 +292,15 @@ TWRPG 傷害統計 - 運作方式說明（v1.0.1，2026-12-26）
     本局最多保留 20 次練習，只在記憶體中；不會寫入歷史記錄或報告。
 
 版本
+  1.1.0：支援地圖 0.78g 和 0.79a，會自動辨識。0.79a 的首領戰還沒有實際測試過，只確認能辨識地圖，並找到需要讀取的所有內容。
+         頁面現在也會標示 Buff 或物品提供的攻擊力和生命上限（聖騎士的 Aura of Retribution：攻擊力 +8%）。
+         聖騎士的另外三個光環、Guardian Scout 的光環和 Seal of Corruption 的傷害，在新的戰鬥中會顯示正確名稱。傷害數字沒有改變。
   1.0.1：頁面上看不到「保存戰鬥」開關。Chrome 和 Edge 不讓頁面看到 .ini 檔案，所以這個設定改放在獨立的 .txt 檔案。
          其他都沒有改變。
   1.0.0：第一個公開版本。
 
-記憶體、速度與穩定性（2026-12-26 測量）
-  - Warcraft 在 2 GB 以下的記憶體：10 MB，記錄很多時 12 MB（其中 7.7 MB 是記錄器檔案和它的表格）。2 GB 以上：每場戰鬥 8 MB，
+記憶體、速度與穩定性（2026-12-26 以 1.0.1 測量；已加上 1.1.0 多用的 0.5 MB）
+  - Warcraft 在 2 GB 以下的記憶體：10.5 MB，記錄很多時 12.5 MB（其中 8.3 MB 是記錄器檔案和它的表格）。2 GB 以上：每場戰鬥 8 MB，
     同時記錄的首領、小怪或木樁每多一個再加 8 MB（最多八個）。載入地圖後，TWRPG 本身就用掉下半部 2,048 MB 中的約 1,930 MB。
   - 時間：每次攻擊 0.04 毫秒（最長 0.5 毫秒）。七人對局中全部工作合計約佔 0.4 % 的時間。第一次需要某個物品或技能的名稱時，
     遊戲會載入它：5 毫秒，最長 28 毫秒，每個名稱只有一次。

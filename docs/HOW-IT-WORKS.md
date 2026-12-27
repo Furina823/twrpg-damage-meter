@@ -76,7 +76,7 @@ Two open Warcraft III share a small piece of memory with a few numbers, so that 
 2. Is the unit one of five bosses, their adds or the Training Dummy? If not, the call goes straight on.
 3. The recorder notes the health, lets the game do the damage, and notes the health again. **The difference is the damage.** Overkill and damage into a cap don't count, so a kill adds up to the real health of the boss.
 4. The owner of the attacker is the player. The map's script says whether it was physical, magic or pure, a crit, and which skill.
-5. The map doesn't name items. The recorder looks at which function of the script is running, and looks that up in a list made from the script of map 0.78g.
+5. The map doesn't name items. The recorder looks at which function of the script is running, and looks that up in a list made from the script of map 0.78g. Map 0.79a has the same script with other names for its functions and variables; `map079a.h` translates them. The recorder finds out by itself which of the two maps is running.
 6. Each skill has a formula, for example 0.7 × attack power + 5 × main stat. With the hero's stats, the items and buffs behind them, and the bonuses on hero and boss, the recorder works out the hit again and shares it among everything that raised it.
 7. The result is added up per player, phase, skill and moment. A thread of its own writes the files; the game doesn't wait for the disk.
 
@@ -101,7 +101,7 @@ Warcraft III is a 32-bit program: it can use 4 GB at most, and much of the engin
 
 | What | How much | Measured how |
 |---|---|---|
-| Memory below 2 GB | 10 MB, or 12 MB with a long history | Warcraft with and without the recorder, 3 runs each, every page of its memory counted. 7.7 MB of it are the recorder file and its tables; the rest are its other tables and the recent fights |
+| Memory below 2 GB | 10.5 MB, or 12.5 MB with a long history | Warcraft with and without the recorder, 3 runs each, every page of its memory counted. 8.3 MB of it are the recorder file and its tables; the rest are its other tables and the recent fights |
 | Memory above 2 GB | 8 MB for a fight | Same runs. Another 8 MB for every further boss, add or dummy that is recorded at the same moment, at most eight |
 | Time for one hit | 0.04 ms, longest 0.5 ms | 28,078 hits in a recorded match with seven players, timed by a test build of the recorder |
 | All its work together | about 0.4 % of the time | Same match: 5.6 seconds of work in 25 minutes |
@@ -114,7 +114,7 @@ All measured on one computer. Yours will differ a little.
 ## Limits
 
 - **Warcraft III 1.28.5 only** (Game.dll 1.28.5.7680). Reforged loads no `.mix` files.
-- **TWRPG 0.78g.** With another version of the map the damage per player still counts if the bosses kept their ids, but names and origins may be missing or wrong.
+- **TWRPG 0.78g and 0.79a.** With another version of the map the damage per player still counts if the bosses kept their ids, but names and origins may be missing or wrong.
 - **Bosses:** Duke Lazarus, Gaia, Arcane Construct, Styrix, Kamael, their adds, and the Training Dummy.
 - A few item hits go through a timer that many effects of the map share (for example Heaven's Fist, Ring of Divine Winds) and count as basic attacks.
 - If several hits land in the same moment on a unit whose health is capped, the total is exact, but the split between the players is an approximation.

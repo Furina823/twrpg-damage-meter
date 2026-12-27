@@ -27,7 +27,7 @@ You need no knowledge of computers beyond copying a file. It takes about five mi
 
 ## 2. Install
 
-1. Download `TWRPGBossDamage_v1.0.1.zip` from the [release page](../../../releases/latest).
+1. Download `TWRPGBossDamage_v1.1.0.zip` from the [release page](../../../releases/latest).
 2. Right-click the zip, choose **Extract All**, then **Extract**. Don't work inside the zip itself.
 3. **Close Warcraft III.**
 4. Copy `TWRPGBossDamage.mix` into the Warcraft III folder, next to `Game.dll`. If an older one with a similar name is there, delete the old one. There may only be one.
@@ -83,14 +83,52 @@ It also helps to compare: hit the dummy for a minute, change one item, hit it fo
 | Buffs | choose a hero: when each buff was on, who gave it, what it was worth. **Whole team** shows who helped whom |
 | Debuffs on the boss | the same for debuffs |
 
-![Damage breakdown: every skill and item of a player](images/breakdown.png)
-
-![Buffs of the whole team: who gave what to whom](images/buffs.png)
-
 - The **?** beside a title explains the section. Move the mouse over a row for details.
 - The small letter beside a skill is its key.
 - Two heroes of the same class get a number: Lightseeker 1 and Lightseeker 2. They are never mixed up.
 - Top right: English or Chinese, light or dark, and **Notes** with everything in detail.
+
+All sections in pictures (players and classes are made anonymous; [everything in one picture](images/full.png)):
+
+**Overview.** The boss, its life, the phases and the four main numbers.
+
+![Overview](images/overview.png)
+
+**Damage by player.** The buttons above switch to the adds.
+
+![Damage by player](images/players.png)
+
+**Damage by phase.** Every player in every phase.
+
+![Damage by phase](images/phases.png)
+
+**Damage over time.** Click two points to see only the part between them.
+
+![Damage over time](images/time.png)
+
+**Damage breakdown.** Here the first player is opened: every skill and item.
+
+![Damage breakdown](images/breakdown.png)
+
+**Damage composition.** Where the damage of one hero comes from.
+
+![Damage composition](images/composition.png)
+
+**Equipment.** What each item of a hero added.
+
+![Equipment](images/equipment.png)
+
+**Buffs of one hero.** When each buff was on, how large it was, who gave it and what it was worth.
+
+![Buffs of one hero](images/buffs.png)
+
+**Buffs of the whole team.** Who gave what to whom.
+
+![Buffs of the whole team](images/buffs-team.png)
+
+**Debuffs on the boss.** When each debuff was on and what the chosen hero gained.
+
+![Debuffs on the boss](images/debuffs.png)
 
 ## 6. Keep no history
 
@@ -117,7 +155,7 @@ Without the page: open `Warcraft III\TWRPGBossDamage\TWRPG_BossDamage_settings.t
 |---|---|
 | "…contains system files" when choosing the folder | Warcraft III is in `C:\Program Files`. See [step 1](#1-check-that-it-fits) |
 | No folder `TWRPGBossDamage` after starting the game | The recorder wasn't loaded. Is the `.mix` right beside `Game.dll`, not in a folder of its own? Is it still there, or did your antivirus remove it? |
-| The folder is there, but the page never shows a fight | Check the version of `Game.dll` ([step 1](#1-check-that-it-fits)) and that the map is TWRPG 0.78g. Did you choose the Warcraft III folder that you really play from? |
+| The folder is there, but the page never shows a fight | Check the version of `Game.dll` ([step 1](#1-check-that-it-fits)) and that the map is TWRPG 0.78g or 0.79a. Did you choose the Warcraft III folder that you really play from? |
 | **waiting for a game** | All is well. It goes on when a map has loaded |
 | **waiting for the recorder's file** | You chose the wrong folder, or Warcraft III wasn't started since you copied the `.mix` |
 | **an old Warcraft is still running** | A Warcraft III you closed is still in the background. The new game is recorded all the same. To end it: Task Manager, the older Warcraft III, **End task** |

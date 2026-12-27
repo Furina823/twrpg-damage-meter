@@ -6,7 +6,7 @@
 
 **[在瀏覽器裡直接試用](https://furina823.github.io/twrpg-damage-meter/)**：一場錄好的大天使戰鬥，不需要安裝。
 
-![顯示一場大天使戰鬥的統計頁面](docs/images/meter.png)
+![顯示一場大天使戰鬥的統計頁面](docs/images/meter.zh-TW.png)
 
 ## 兩個部分
 
@@ -19,7 +19,7 @@
 
 ## 快速開始
 
-1. 從 [Releases](../../releases/latest) 下載 `TWRPGBossDamage_v1.0.1.zip` 並解壓縮。
+1. 從 [Releases](../../releases/latest) 下載 `TWRPGBossDamage_v1.1.0.zip` 並解壓縮。
 2. 關閉魔獸，把 `TWRPGBossDamage.mix` 複製到 Warcraft III 資料夾（裡面有 `Game.dll` 的那一個）。
 3. 啟動魔獸，再用 Chrome 或 Edge 打開 `TWRPG_Damage_Meter.html`，點**開啟資料夾…**，選擇 Warcraft III 資料夾。
 4. 打一下訓練木樁，傷害就會出現在頁面上。
@@ -27,6 +27,14 @@
 第一次弄這種東西？[新手教學](docs/GUIDE.zh-TW.md)會一步一步說明，也有常見問題的解決方法。
 
 **不想保存任何記錄？** 在最近遊戲下方點**保存戰鬥：關**。戰鬥只會即時顯示，不會留下任何東西。
+
+## 完整頁面
+
+一場戰鬥在頁面上的全部內容，從上到下。點圖片可看原始大小；[教學](docs/GUIDE.zh-TW.md)會逐個區塊說明。
+
+[![完整頁面：總覽、玩家傷害、階段傷害、傷害曲線、傷害分解、傷害構成、裝備、Buff 和 Debuff](docs/images/full.zh-TW.png)](docs/images/full.zh-TW.png)
+
+所有圖片中的玩家和職業都已匿名（*Player 4*、*輸出 1*、*輔助 1*）。實際頁面會顯示真正的名字。
 
 ## 給管理員和開發者
 
@@ -42,7 +50,7 @@
 ## 限制
 
 - 只支援 Warcraft III **1.28.5**（Game.dll 1.28.5.7680）。不支援重製版和其他版本，在那些版本會自動停用。
-- 為 **TWRPG 0.78g** 製作。新版地圖需要新的物品和技能清單。
+- 支援 **TWRPG 0.78g 和 0.79a**，會自動辨識地圖。0.79a 的首領戰還沒有實際測試過。更新的地圖需要新的物品和技能清單。
 - 記錄爵、土、馬、判官、大天使和訓練木樁。
 - 即時連接需要電腦上的 Chrome、Edge 或其他 Chromium 瀏覽器。
 - 魔獸不能放在 `C:\Program Files`：瀏覽器不允許開啟裡面的資料夾。

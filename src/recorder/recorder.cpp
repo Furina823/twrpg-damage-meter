@@ -11,8 +11,9 @@
 #include "formulas.h"
 #include "names.h"
 #include "shared.h"
+#include "map079a.h"
 typedef unsigned char u8; typedef unsigned short u16; typedef unsigned int u32;
-#define VERSION "v1.0.1"
+#define VERSION "v1.1.0"
 static u8* g_game; static char g_dir[MAX_PATH]; static CRITICAL_SECTION g_cs; static DWORD g_main;
 static bool g_dirty = true; struct Lock { Lock() { EnterCriticalSection(&g_cs); } ~Lock() { LeaveCriticalSection(&g_cs); } };
 static bool Bad(const void* p, size_t n) { if ((u32)p < 0x10000) return true; __try { volatile u8 a = *(const u8*)p; a = ((const u8*)p)[n - 1]; } __except (1) { return true; } return false; }
@@ -197,7 +198,12 @@ enum { VARS(X) V_N };
 #define X(id,name,arr) { name, arr },
 static struct { const char* name; int arr; } kVar[] = { VARS(X) };
 #undef X
-static Var* g_v[V_N]; static void *g_vm, *g_vmGame; static u8* g_vmBase; static bool g_vars, g_src, g_items, g_stats, g_crit; static u32 g_nextTry; static int g_boxFmt = 0;
+// All tables and the page use the script names of map 0.78g; 0.79a (the same script, scrambled anew) is translated where its names come in (map079a.h, made by make_map.py)
+static bool g_79;       // the running map is 0.79a
+template<int N> static const char* Pair(const NamePair(&t)[N], const char* s) { int a = 0, b = N - 1; while (a <= b) { int m = (a + b) / 2, c = strcmp(t[m].a, s); if (!c) return t[m].b; if (c < 0) a = m + 1; else b = m - 1; } return s; }
+static const char* VarHere(const char* s, bool n) { return n && s[0] ? Pair(kVar79, s) : s; }        // a variable of 0.78g: its name in the running map
+static const char* FnWas(const char* s) { return g_79 ? Pair(kFn79, s) : s; }                       // a function of the running map: its name in 0.78g
+static Var* g_v[V_N]; static void *g_vm, *g_vmGame; static u8* g_vmBase; static bool g_vars, g_src, g_items, g_stats, g_crit; static u32 g_nextTry; static int g_boxFmt = 0; static u32* g_codeBase;
 #define I(id) (g_v[V_##id]->i)
 #define A(id, n) AI(g_v[V_##id], n)
 #define R(id, n) AR(g_v[V_##id], n)
@@ -215,11 +221,13 @@ static bool Js()            // are the script variables of this game's map known
     if (!names) { names = true; struct { const char* s; int from, n; } o[] = { { n_script, V_P, 4 }, { n_source, V_Ge, 8 }, { n_item, V_JV, 6 }, { n_stat, V_E3, V_MP - V_E3 } };       // names of another map version, from the ini
         for (int i = 0; i < 4; i++) { strcpy(buf[i], o[i].s); int k = 0; for (char* s = strtok(buf[i], ", "); s && k < o[i].n; s = strtok(0, ", ")) kVar[o[i].from + k++].name = s; } kVar[V_Cb].name = n_combat; }
     __try { for (int m = 0; m < 8 && !g_vars; m++) {
-        u8* v = (u8*)list[m]; if (Bad(v, 0x28A0)) continue; void* t = *(void**)(v + 0x285C); if (Bad(t, 0x28)) continue; if (!e_find(t, kVar[V_P].name) || !e_find(t, kVar[V_UC].name)) continue; int miss = 0;
-        for (int i = 0; i < V_N; i++) { Var* x = e_find(t, kVar[i].name); if (x && (kVar[i].arr ? x->type - 9 > 4 : x->type - 4 > 4)) { Log("script variable %s: unexpected type %u", kVar[i].name, x->type); x = 0; } if (!x) { Log("script variable %s: not found", kVar[i].name); miss++; } g_v[i] = x; }
+        u8* v = (u8*)list[m]; if (Bad(v, 0x28A0)) continue; void* t = *(void**)(v + 0x285C); if (Bad(t, 0x28)) continue; int fit[2] = { 0, 0 }; for (int k = 0; k < 2; k++) for (int i = 0; i < V_N; i++) { Var* x = e_find(t, VarHere(kVar[i].name, k)); fit[k] += x && (kVar[i].arr ? x->type - 9 <= 4 : x->type - 4 <= 4); }
+        g_79 = fit[1] > fit[0]; int miss = 0; if (!e_find(t, VarHere(kVar[V_P].name, g_79)) || !e_find(t, VarHere(kVar[V_UC].name, g_79))) continue;
+        if (fit[g_79] * 10 < V_N * 9 && !n_script[0]) { static u32 said; if (said != g_gameNo + 1) { said = g_gameNo + 1; Log("script variables: this map fits neither 0.78g (%d of %d) nor 0.79a (%d): left alone", fit[0], V_N, fit[1]); } continue; }      // names by chance would give wrong numbers
+        for (int i = 0; i < V_N; i++) { Var* x = e_find(t, VarHere(kVar[i].name, g_79)); if (x && (kVar[i].arr ? x->type - 9 > 4 : x->type - 4 > 4)) { Log("script variable %s: unexpected type %u", kVar[i].name, x->type); x = 0; } if (!x) { Log("script variable %s: not found", kVar[i].name); miss++; } g_v[i] = x; }
         auto all = [](int a, int b) { for (int i = a; i <= b; i++) if (!g_v[i]) return false; return true; };
-        g_vars = all(V_P, V_WP); if (!g_vars) continue; g_vmBase = v; g_src = all(V_Bd, V_BYr) && e_loadInt; g_items = g_src && all(V_JV, V_UY); g_stats = g_items && all(V_E3, V_AN); g_crit = g_stats && all(V_MP, V_N - 1); if (g_stats) FindNames(t);
-        Log("map script variables found (VM %d): kinds %d, sources %d, items %d, combat %d, contributions %d; %d missing", m, g_vars, g_src, g_items, !!g_v[V_Cb], g_stats, miss); } } __except (1) { Log("script variables: exception"); g_vars = g_src = g_items = g_stats = false; }
+        g_vars = all(V_P, V_WP); if (!g_vars) continue; g_vmBase = v; g_codeBase = 0; g_src = all(V_Bd, V_BYr) && e_loadInt; g_items = g_src && all(V_JV, V_UY); g_stats = g_items && all(V_E3, V_AN); g_crit = g_stats && all(V_MP, V_N - 1); if (g_stats) FindNames(t);
+        Log("map script variables found (map %s, VM %d): kinds %d, sources %d, items %d, combat %d, contributions %d; %d missing", g_79 ? "0.79a" : "0.78g", m, g_vars, g_src, g_items, !!g_v[V_Cb], g_stats, miss); } } __except (1) { Log("script variables: exception"); g_vars = g_src = g_items = g_stats = false; }
     return g_vars;
 }
 static int LI(int t, int a, int b) { return e_loadInt(t, a, b); }
@@ -241,6 +249,7 @@ struct Ctb { u8 kind, on; signed char by; bool ask; u32 id; char name[48]; }; en
 // One contributor can act in several ways ("effects"): by a list of the damage formula (1-10, see kList), by stats, or by a hit or a hit bonus of its own (then the script function's name tells which)
 enum { FX_STAT = 11, FX_PERIODIC = 20, FX_PROC, FX_CRIT, FX_CRITDMG, FX_ELEM = 24, FX_HIT = 31, FX_FN = 32, MAXFN = 400, FX_ITEM = 0x1FF, HG = 26, FX_HERO = 448 };       // FX_ITEM: the whole item, everything it does together
 static char g_fn[MAXFN][12]; static int g_nfn; static float g_fxv[MAXC][FX_FN][2];       // smallest and largest size seen in this game, in %; stats: main stat
+enum { OT_ATKP, OT_ATK, OT_HPP, OT_HP, OT_N }; static float g_oth[MAXC][OT_N][PL + 1][2];          // the same for what a contributor gives beside main stat, as the hits had it: attack power in %, attack power, HP in %, HP (the last row: all players together)
 static float g_fxp[MAXC][FX_FN][PL][2]; static int g_hp = -1;          // the same for each player; g_hp: the player whose hit is being split
 static int FnFx(const char* s) { if (!s || !*s) return FX_HIT; for (int i = 0; i < g_nfn; i++) if (!strncmp(g_fn[i], s, 11)) return FX_FN + i; if (g_nfn >= MAXFN) return FX_HIT; strncpy(g_fn[g_nfn], s, 11); g_fn[g_nfn][11] = 0; return FX_FN + g_nfn++; }
 static void NoteFx(int c, int fx, double v, int pl = -2) { if ((u32)c >= MAXC || fx <= 0 || fx >= FX_FN || fabs(v) < 1e-3) return; if (pl == -2) pl = g_hp; if ((u32)pl < PL) { float* q = g_fxp[c][fx][pl]; if (q[0] == 0) q[0] = q[1] = (float)v; else { if (fabs(v) < fabs(q[0])) q[0] = (float)v; if (fabs(v) > fabs(q[1])) q[1] = (float)v; } }
@@ -255,7 +264,7 @@ static void NoteOver(int win, int lose, int list, double xl, double xw)
 static int CtbOf(int kind, int on, u32 id, int by, const char* name = 0, bool make = true)      // make = false: only if it is already known (asks the game for nothing)
 {
     for (int i = 1; i < g_nctb; i++) if (g_ctb[i].id == id && g_ctb[i].kind == kind && g_ctb[i].on == on && g_ctb[i].by == by) return i; if (!make) return 0; if (g_nctb >= MAXC - 1) { Ctb& o = g_ctb[MAXC - 1]; o.kind = C_PASSIVE; o.on = ON_HERO; o.by = -1; o.id = 0; o.ask = false; strcpy(o.name, "Over the limit"); return MAXC - 1; }
-    Ctb& c = g_ctb[g_nctb]; c.kind = kind; c.on = on; c.by = by; c.id = id; c.ask = false; c.name[0] = 0; if (name) Strip(name, c.name, 48); else if (id > 0xFFFFFF) { c.ask = true; g_nask++; } if (!g_nctb) g_nctb = 1; memset(&g_give[g_nctb], 0, sizeof(Give)); memset(g_fxv[g_nctb], 0, sizeof g_fxv[0]); memset(g_fxp[g_nctb], 0, sizeof g_fxp[0]); return g_nctb++;
+    Ctb& c = g_ctb[g_nctb]; c.kind = kind; c.on = on; c.by = by; c.id = id; c.ask = false; c.name[0] = 0; if (name) Strip(name, c.name, 48); else if (id > 0xFFFFFF) { c.ask = true; g_nask++; } if (!g_nctb) g_nctb = 1; memset(&g_give[g_nctb], 0, sizeof(Give)); memset(g_fxv[g_nctb], 0, sizeof g_fxv[0]); memset(g_fxp[g_nctb], 0, sizeof g_fxp[0]); memset(g_oth[g_nctb], 0, sizeof g_oth[0]); return g_nctb++;
 }
 // records ("StatModifier"): the owners of the stat bonuses. A snapshot, renewed on the main thread every 400 ms or when an unknown one appears.
 enum { NI = 8192 }; static u16 r_ofStat[NI], r_buff[NI]; static u8 r_ix[NI]; static DWORD r_none[NI]; static u16 r_ctb[NI], r_next[NI], r_first[NI]; static int r_q[NI], r_n; static u32 r_tick; static void* r_vm; static bool r_ok, r_now;
@@ -265,9 +274,9 @@ static Var* v_arm[5];       // armour of a physical hit: penetration list by her
 static struct { Var *v, *idx, *flag; bool ok; u32 id; } s_sh[Count(kShared)];        // counters of the bonuses that are added straight to a shared number (shared.h)
 static void FindNames(void* t)
 {
-    int miss = 0; for (int i = 0; i < Count(kShared); i++) { const SharedRow& r = kShared[i]; auto& q = s_sh[i]; q.ok = true; q.id = Code4(r.id); auto f = [&](const char* n) -> Var* { if (!n[0]) return 0; Var* x = e_find(t, n); if (!x || x->type - 9 > 4) { q.ok = false; return 0; } return x; }; q.v = f(r.var); q.idx = f(r.idx); q.flag = f(r.flag); miss += !q.ok; } if (miss) Log("shared bonuses: %d of %d counters not found", miss, Count(kShared));
-    const char* an[5] = { "zG", "A_G", "AFg", "AFh", "ChI" }; for (int i = 0; i < 5; i++) { v_arm[i] = e_find(t, an[i]); if (v_arm[i] && v_arm[i]->type - 9 > 4) v_arm[i] = 0; }
-    auto look = [&](const NameRow* r, Var** v, int n, bool arr) { int k = 0; for (int i = 0; i < n; i++) { Var* x = e_find(t, r[i].var); v[i] = x && (arr ? x->type - 9 <= 4 : x->type - 4 <= 4) ? x : 0; k += !!v[i]; } return k; };
+    int miss = 0; for (int i = 0; i < Count(kShared); i++) { const SharedRow& r = kShared[i]; auto& q = s_sh[i]; q.ok = true; q.id = Code4(r.id); auto f = [&](const char* n) -> Var* { if (!n[0]) return 0; Var* x = e_find(t, VarHere(n, g_79)); if (!x || x->type - 9 > 4) { q.ok = false; return 0; } return x; }; q.v = f(r.var); q.idx = f(r.idx); q.flag = f(r.flag); miss += !q.ok; } if (miss) Log("shared bonuses: %d of %d counters not found", miss, Count(kShared));
+    const char* an[5] = { "zG", "A_G", "AFg", "AFh", "ChI" }; for (int i = 0; i < 5; i++) { v_arm[i] = e_find(t, VarHere(an[i], g_79)); if (v_arm[i] && v_arm[i]->type - 9 > 4) v_arm[i] = 0; }
+    auto look = [&](const NameRow* r, Var** v, int n, bool arr) { int k = 0; for (int i = 0; i < n; i++) { Var* x = e_find(t, VarHere(r[i].var, g_79)); v[i] = x && (arr ? x->type - 9 <= 4 : x->type - 4 <= 4) ? x : 0; k += !!v[i]; } return k; };
     int a = look(kBuffVar, v_buff, Count(kBuffVar), false), b = look(kStatArr, v_stat, Count(kStatArr), true), c = look(kStageArr, v_stage, Count(kStageArr), true);
     g_names = a == Count(kBuffVar) && b == Count(kStatArr) && c == Count(kStageArr); if (!g_names) Log("names: this is another version of the map (%d %d %d variables found) - buffs without a name of their own show a number", a, b, c);
 }
@@ -471,7 +480,7 @@ static int HandlerRec(int node)
 static u32 RecItem(int e) { int t = e ? A(Bar, e) : 0; int u = t > 0 ? A(UY, t) : 0; return u > 0 ? u : 0; }
 
 // the running script functions -> item
-struct CodePos { u32* at; u32 item, pas; const char* name; short frm; }; static CodePos* g_code; static int g_ncode, g_capcode; static u32* g_codeBase; static void* g_eng[8]; struct TrigItem { int trig; u32 item, pas; const char* fn; }; static TrigItem g_trig[16384];
+struct CodePos { u32* at; u32 item, pas; const char* name; short frm; }; static CodePos* g_code; static int g_ncode, g_capcode; static void* g_eng[8]; struct TrigItem { int trig; u32 item, pas; const char* fn; }; static TrigItem g_trig[16384];
 // The item whose handler hangs on a trigger, noted once, when the script adds the handler. Before, a trigger had one fixed place out of 4096, and a later trigger with the same place pushed it out:
 // in the middle of a game a hero's Ordius lost its +14 % to "Skills and passives". Now the next free place is taken; nothing is ever emptied, so a search may stop at the first empty one
 static TrigItem* TrigAt(int t, bool add)
@@ -495,7 +504,7 @@ static int FormOf(const char* s) { int a = 0, b = Count(kForm) - 1; while (a <= 
 static void CodeTable(u8* vm, u32* base)       // every function of the script, by its place in the code
 {
     if (g_codeBase == base) return; TIMED(3); g_codeBase = base; g_ncode = 0; u8* tab = *(u8**)(vm + 0x2884); int n = Walk(tab, [](u8*) {}); if (n <= 0) return; if (n > g_capcode) { free(g_code); g_code = (CodePos*)malloc(n * sizeof(CodePos)); g_capcode = g_code ? n : 0; } int own = 0;
-    if (g_capcode) Walk(tab, [&](u8* e) { const char* nm = *(const char**)(e + 0x14); if (g_ncode < g_capcode && !Bad(nm, 1)) { CodePos& c = g_code[g_ncode++]; c.at = *(u32**)(e + 0x18); c.name = nm; c.item = FnItemOf(nm); c.pas = c.item ? 0 : FnPasOf(nm); c.frm = (short)FormOf(nm); own += !!c.item; } }); qsort(g_code, g_ncode, sizeof(CodePos), cmpPos); Log("item damage via call stack: %d map functions, %d belong to an item", g_ncode, own);
+    if (g_capcode) Walk(tab, [&](u8* e) { const char* nm = *(const char**)(e + 0x14); if (g_ncode < g_capcode && !Bad(nm, 1)) { CodePos& c = g_code[g_ncode++]; nm = FnWas(nm); c.at = *(u32**)(e + 0x18); c.name = nm; c.item = FnItemOf(nm); c.pas = c.item ? 0 : FnPasOf(nm); c.frm = (short)FormOf(nm); own += !!c.item; } }); qsort(g_code, g_ncode, sizeof(CodePos), cmpPos); Log("item damage via call stack: %d map functions, %d belong to an item", g_ncode, own);
 }
 static u8* (__fastcall* e_bool)(int);
 static const CodePos* CondFn(int cond)         // the script function inside a condition: filter -> its handler -> code number -> place in the code
@@ -593,20 +602,25 @@ __declspec(noinline) static void StatEvent(int h, u32* frame)
 static int StatCtbOf(int c) { if (!c || (g_ctb[c].kind != C_ITEM && g_ctb[c].kind != C_TBONUS)) return c; int kind = g_ctb[c].kind == C_ITEM ? C_STAT : C_TSTAT; static u16 same[MAXC]; if (same[c] && g_ctb[same[c]].kind == kind && g_ctb[same[c]].id == g_ctb[c].id) return same[c]; int k = CtbOf(kind, ON_HERO, g_ctb[c].id, -1, g_ctb[c].ask ? 0 : g_ctb[c].name); if (kind == C_STAT) g_give[k] = g_give[c]; same[c] = (u16)k; return k; }       // what items give is kept under their stats
 static int StatCtb(int e) { return StatCtbOf(CtbOfRec(e, ON_HERO)); }
 static void AddMain(Parts& a, int c, double f, double main, double g = 0, double w = 0) { a.add(c, f, 0, g, w); if (main != 0) for (int i = 0; i < a.n; i++) if (a.p[i].c == c) { a.p[i].t += (float)main; return; } }          // t here: how much main stat that is
+// Attack power and HP that a buff, a stack or an active gives (Aura of Retribution: +8 % attack power): no main stat, so the effect "main stat" has no size for them. Added up per contributor for one hit, then noted
+static struct { int c; float v[OT_N]; } s_ot[64]; static int s_not;
+static void OtAdd(int c, int k, double v) { if (!c || v == 0) return; int i = 0; while (i < s_not && s_ot[i].c != c) i++; if (i == s_not) { if (i == Count(s_ot)) return; memset(&s_ot[i], 0, sizeof *s_ot); s_ot[i].c = c; s_not++; } s_ot[i].v[k] += (float)v; }
+static void OtNote() { for (int i = 0; i < s_not; i++) for (int k = 0; k < OT_N; k++) { float v = s_ot[i].v[k]; if (fabs(v) < 1e-3) continue; for (int z = 0; z < 2; z++) { int p = z ? g_hp : PL; if (p < 0 || p > PL) continue; float* q = g_oth[s_ot[i].c][k][p]; if (q[1] == 0) q[0] = q[1] = v; else { if (fabs(v) < fabs(q[0])) q[0] = v; if (fabs(v) > fabs(q[1])) q[1] = v; } } } }
 static void ShareStat(Parts& o, int L, double amount, int unit, int list, double main = 0)        // a stat that a list of bonuses raises: split like the damage bonuses, but what items give is kept under their stats
 {
-    if (amount == 0 || !L) return; Mem m[66]; int ty, n = Collect(L, ON_HERO, unit, list, m, ty); double W = 0, B = 0; for (int i = 0; i < n; i++) { W += m[i].w; B += fabs(m[i].w); } if (W == 0 || fabs(W) < .05 * B) return; for (int i = 0; i < n; i++) if (g_ctb[m[i].c].kind != C_BASE) AddMain(o, StatCtbOf(m[i].c), amount * m[i].w / W, amount * m[i].w / W * main, amount * m[i].a / W, amount * m[i].o / W);        // g here: what the next one of the same type would give instead
+    if (amount == 0 || !L) return; Mem m[66]; int ty, n = Collect(L, ON_HERO, unit, list, m, ty); double W = 0, B = 0; for (int i = 0; i < n; i++) { W += m[i].w; B += fabs(m[i].w); } if (W == 0 || fabs(W) < .05 * B) return; if (list == L_ATTACK || list == L_HP) for (int i = 0; i < n; i++) if (g_ctb[m[i].c].kind != C_BASE) OtAdd(StatCtbOf(m[i].c), list == L_ATTACK ? OT_ATKP : OT_HPP, m[i].x * (ty == 1 ? 1 : 100)); for (int i = 0; i < n; i++) if (g_ctb[m[i].c].kind != C_BASE) AddMain(o, StatCtbOf(m[i].c), amount * m[i].w / W, amount * m[i].w / W * main, amount * m[i].a / W, amount * m[i].o / W);        // g here: what the next one of the same type would give instead
 }
 static double StatGivers(int u, int m, const double k[4], double wa, double wh, double wm, Parts& a, bool again = true)       // what items and buffs add to: k[1] x Str + k[2] x Agi + k[3] x Int + wa x attack + wh x HP + wm x mana
 {
-    bool had = r_now; a.n = 0; for (int e = r_first[u]; e; e = r_next[e]) if (A(AA, e) && A(Ou, e) == u) { int t = A(Bar, e); if (!t) continue; double x = k[1] * A(N6, t) + k[2] * A(Mm, t) + k[3] * A(Pa, t) + k[m] * A(EZ, t) + wa * A(df, t) + wh * A(et, t) + wm * A(cf, t); if (x != 0) AddMain(a, StatCtb(e), x, (m == 1 ? A(N6, t) : m == 2 ? A(Mm, t) : A(Pa, t)) + A(EZ, t)); }
+    bool had = r_now; a.n = 0; bool oth = wa != 0 || wh != 0; if (oth) s_not = 0; for (int e = r_first[u]; e; e = r_next[e]) if (A(AA, e) && A(Ou, e) == u) { int t = A(Bar, e); if (!t) continue; if (wa != 0 && A(df, t)) OtAdd(StatCtb(e), OT_ATK, A(df, t)); if (wh != 0 && A(et, t)) OtAdd(StatCtb(e), OT_HP, A(et, t)); double x = k[1] * A(N6, t) + k[2] * A(Mm, t) + k[3] * A(Pa, t) + k[m] * A(EZ, t) + wa * A(df, t) + wh * A(et, t) + wm * A(cf, t); if (x != 0) AddMain(a, StatCtb(e), x, (m == 1 ? A(N6, t) : m == 2 ? A(Mm, t) : A(Pa, t)) + A(EZ, t)); }
     // the bonuses that raise a stat by a percentage, and flat main stat: the script adds them up in one number per stat
     const int num[4] = { 0, A(BZw, u), A(BZx, u), A(BZy, u) }, own[4] = { 0, A(ANW, u), A(ANX, u), A(ANY, u) }, all = A(o7, u), mp = A(o6, u), fl = A(o5, u);
     for (int i = 1; i < 4; i++) { if (k[i] == 0 || !num[i]) continue; double flat = i == m && fl ? R(E3, fl) : 0, pc = num[i] - flat, p1 = own[i] ? R(E3, own[i]) : 0, p2 = all ? R(E3, all) : 0, p3 = i == m && mp ? R(E3, mp) : 0, p = p1 + p2 + p3, in = i == m ? 1 / k[i] : 0;
         if (flat != 0) ShareStat(a, fl, k[i] * flat, u, L_MAIN, in); if (fabs(p) > 1e-4) { if (p1 != 0) ShareStat(a, own[i], k[i] * pc * p1 / p, u, L_STR + i - 1, in); if (p2 != 0) ShareStat(a, all, k[i] * pc * p2 / p, u, L_ALLSTATS, in); if (p3 != 0) ShareStat(a, mp, k[i] * pc * p3 / p, u, L_MAINPC, in); } }
     if (wa != 0 && A(BZu, u) && A(jT, u)) ShareStat(a, A(jT, u), wa * A(BZu, u), u, L_ATTACK); if (wh != 0 && A(BZv, u) && A(o4, u)) ShareStat(a, A(o4, u), wh * A(BZv, u), u, L_HP);
-    if (Led* l = LedOf(u, false)) for (int i = 0; i < l->n; i++) { const int* v = l->e[i].v; AddMain(a, l->e[i].c, wa * v[0] + k[1] * v[1] + k[2] * v[2] + k[3] * v[3], v[m]); }
+    if (Led* l = LedOf(u, false)) for (int i = 0; i < l->n; i++) { const int* v = l->e[i].v; if (wa != 0) OtAdd(l->e[i].c, OT_ATK, v[0]); AddMain(a, l->e[i].c, wa * v[0] + k[1] * v[1] + k[2] * v[2] + k[3] * v[3], v[m]); }
     if (!had && r_now && again) return StatGivers(u, m, k, wa, wh, wm, a, false);       // the list of records was renewed on the way: count again with the new one
+    if (oth) OtNote();
     double X = 0; for (int i = 0; i < a.n; i++) X += a.p[i].f; return X;
 }
 static double StatParts(const Ring& r, Parts& ln, double* pred)
@@ -871,6 +885,8 @@ static void CtbJson(Out& o, Fight& f, u32 now)
             for (int k = z; k < e; k++) { const FxCell& q = g_fxc[k]; int x = q.key >> 5 & 0x1FF, pl = q.key >> 1 & 15; if (q.key & 1 || pl >= PL || !q.so || q.v < f.dmg[pl] * .002 || q.v < 1 || (a ? !q.lv : q.v > f.dmg[pl] * .98)) continue; if (!a) { bool same = false; for (int i = z; i < k && !same; i++) same = g_fxc[i].so && (g_fxc[i].key & 31) == (q.key & 31) && fabs(g_fxc[i].v - q.v) <= .001 * q.v; if (same) continue; }
                 o.f("%s[%d,%d,", y ? "," : nm[a], x, pl); y = true; SerJson(o, f, q.so - 1 + a); o.f("]"); } if (y) o.f("]"); }
         int was = 0; for (int k = z; k < e; k++) { const FxCell& q = g_fxc[k]; int x = q.key >> 5 & 0x1FF; if (!x || x == FX_ITEM || (fabs(q.f) < tf && fabs(q.g) < tf)) continue; if (x != was) { o.f(was ? "]," : ",\"fx\":["); if (x >= FX_FN && x - FX_FN < g_nfn) { o.f("["); o.q(g_fn[x - FX_FN]); o.f(",0,0"); } else o.f("[%d,%.4g,%.4g", x, x < FX_FN ? g_fxv[c][x][0] : 0, x < FX_FN ? g_fxv[c][x][1] : 0); was = x; } int pl = q.key >> 1 & 15; o.f(",[%d,%.0f,%.0f,%u", pl, q.f, q.g, q.n); if (pl < PL && (x < FX_FN || q.b != 0)) { static const float no[2]; const float *a = x < FX_FN ? g_fxp[c][x][pl] : no, *b = x < FX_FN ? g_fxv[c][x] : no; if (a[1] == 0) a = b; if (q.b != 0) { o.f(",%.4g,%.4g,%.0f,%.6g,%.0f", a[0], a[1], q.a, q.b, q.v); if (q.lv && x < FX_FN) { o.f(",\""); LevelRuns(f.lv[q.lv - 1], join, lend, ltol, &o); o.f("\""); } } else if (fabs(a[0] - b[0]) > .01 * fabs(b[0]) || fabs(a[1] - b[1]) > .01 * fabs(b[1])) o.f(",%.4g,%.4g", a[0], a[1]); } o.f("]"); } if (was) o.f("]]");
+        if (C.kind != C_STAT && C.kind != C_ITEM) { static const int kind[OT_N] = { 12, 14, 15, 16 }; bool y = false; for (int k = 0; k < OT_N; k++) { const float* t = g_oth[c][k][PL]; if (t[1] == 0) continue; o.f("%s[%d,%.6g,%.6g", y ? "," : ",\"ot\":[", kind[k], t[0], t[1]); y = true;
+            for (int p = 0; p < PL; p++) { const float* q = g_oth[c][k][p]; if (q[1] != 0 && (fabs(q[0] - t[0]) > .005 * fabs(t[0]) || fabs(q[1] - t[1]) > .005 * fabs(t[1]))) o.f(",[%d,%.6g,%.6g]", p, q[0], q[1]); } o.f("]"); } if (y) o.f("]"); }          // attack power and HP it gives, with the page's numbers for them
         { int k = 0; for (int q = 0; q < g_nover && k < 12; q++) { const Over& v = g_over[q]; if (v.win != c || (int)(v.t - f.rt0) < 0) continue; const Ctb& l = g_ctb[v.lose]; if (l.id > 0xFFFFFF) Id4(l.id, id); else sprintf(id, l.id ? "%u" : "", l.id); o.f("%s[\"%s\",%d,", k++ ? "," : ",\"ov\":[", id, l.by); o.q(l.name); o.f(",%d,%.4g,%.4g", v.list, v.xl, v.xw);
             for (int i = 0; i < f.nov; i++) if (f.ovp[i] == q) { static u16 st[TB]; u16 now = 0; for (int z = 0; z < TB; z++) { u16 H = f.ovH[i][z], N = f.ovN[i][z]; now = (u16)((now & ~N) | H); st[z] = z < lend ? now : 0; } o.f(",%d,\"", f.ovPart[i]); Runs(st, join, &o); o.f("\""); break; } o.f("]"); } if (k) o.f("]"); }       // the smaller ones of the same type that did not count next to it
         o.f("}"); i = j; }

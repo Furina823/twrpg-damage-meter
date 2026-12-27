@@ -487,7 +487,7 @@ static const FnItem kFn[] = {
 {"GMM","ocor"}, {"GMN","I03A"}, {"GMO","I03A"}, {"GMP","I03A"}, {"GMU","I0P6"}, {"GMV","I0P6"}, {"GMW","I0P6"}, {"GMX","I0P6"},
 {"GMY","I0P6"}, {"GMZ","I0P6"}, {"GMa","I0P6"}, {"GMb","I0P6"}, {"GMc","I0P6"}, {"GMd","I0P6"}, {"GMq","I0JS"}, {"GMr","I0JS"},
 {"GMs","I0JS"}, {"GMt","I0JS"}, {"GMy","I0P5"}, {"GN0","I0EE"}, {"GN1","I0EE"}, {"GN2","I0EE"}, {"GN4","I0EE"}, {"GN5","I0EE"},
-{"GN9","shhn"}, {"GNA","I00J"}, {"GNB","I00J"}, {"GNC","I0OC"}, {"GND","I0OC"}, {"GNE","I0OC"}, {"GNF","I0OC"}, {"GNG","I014"},
+{"GN9","shhn"}, {"GNA","I00J"}, {"GNB","I00J"}, {"GNC","I00V"}, {"GND","I00V"}, {"GNE","I00V"}, {"GNF","I00V"}, {"GNG","I014"},
 {"GNH","I014"}, {"GNI","I014"}, {"GNJ","I0GR"}, {"GNL","I0GR"}, {"GNM","I0GR"}, {"GNN","I0GR"}, {"GNO","I0GR"}, {"GNP","I0GR"},
 {"GNQ","I0GR"}, {"GNR","I01X"}, {"GNT","I01X"}, {"GNU","I01X"}, {"GNV","I01X"}, {"GNW","I01X"}, {"GNX","I01X"}, {"GNY","I01X"},
 {"GNZ","I0D2"}, {"GNa","I0D2"}, {"GNb","I0D2"}, {"GNc","I0N1"}, {"GNd","I00Z"}, {"GNe","I00Z"}, {"GNf","I00Z"}, {"GNg","I00Z"},
