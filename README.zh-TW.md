@@ -19,7 +19,7 @@
 
 ## 快速開始
 
-1. 從 [Releases](../../releases/latest) 下載 `TWRPGBossDamage_v1.1.1.zip` 並解壓縮。
+1. 從 [Releases](../../releases/latest) 下載 `TWRPGBossDamage_v1.1.2.zip` 並解壓縮。
 2. 關閉魔獸，把 `TWRPGBossDamage.mix` 複製到 Warcraft III 資料夾（裡面有 `Game.dll` 的那一個）。
 3. 啟動魔獸，再用 Chrome 或 Edge 打開 `TWRPG_Damage_Meter.html`，點**開啟資料夾…**，選擇 Warcraft III 資料夾。
 4. 打一下訓練木樁，傷害就會出現在頁面上。
@@ -50,7 +50,7 @@
 ## 限制
 
 - 只支援 Warcraft III **1.28.5**（Game.dll 1.28.5.7680）。不支援重製版和其他版本，在那些版本會自動停用。
-- 支援 **TWRPG 0.78g、0.79a 和 0.79b**，會自動辨識地圖。0.79a 和 0.79b 的首領戰還沒有實際測試過。更新的地圖需要新版的記錄器；在那之前不會顯示技能、物品和 Buff。
+- 支援 **TWRPG 0.78g、0.79a、0.79b 和 0.79c**，會自動辨識地圖。0.79b 已經記錄過首領戰，0.79a 和 0.79c 還沒有。更新的地圖需要新版的記錄器；在那之前不會顯示技能、物品和 Buff。
 - 記錄爵、土、馬、判官、大天使和訓練木樁。
 - 即時連接需要電腦上的 Chrome、Edge 或其他 Chromium 瀏覽器。
 - 魔獸不能放在 `C:\Program Files`：瀏覽器不允許開啟裡面的資料夾。

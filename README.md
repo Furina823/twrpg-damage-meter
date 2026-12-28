@@ -19,7 +19,7 @@ Both work without internet. Nothing is uploaded anywhere.
 
 ## Quick start
 
-1. Download `TWRPGBossDamage_v1.1.1.zip` from [Releases](../../releases/latest) and unzip it.
+1. Download `TWRPGBossDamage_v1.1.2.zip` from [Releases](../../releases/latest) and unzip it.
 2. Close Warcraft III. Copy `TWRPGBossDamage.mix` into your Warcraft III folder, the one with `Game.dll` in it.
 3. Start Warcraft III, then open `TWRPG_Damage_Meter.html` in Chrome or Edge, click **Open folder…** and choose the Warcraft III folder.
 4. Hit the Training Dummy. Your damage appears on the page.
@@ -50,7 +50,7 @@ In short:
 ## Limits
 
 - Only Warcraft III **1.28.5** (Game.dll 1.28.5.7680). Not Reforged, not other versions: there it switches itself off.
-- Made for **TWRPG 0.78g, 0.79a and 0.79b**; it recognises the map by itself. No boss fight in 0.79a or 0.79b has been tested yet. A newer map version needs a new version of the recorder; until then skills, items and buffs are missing there.
+- Made for **TWRPG 0.78g, 0.79a, 0.79b and 0.79c**; it recognises the map by itself. Boss fights in 0.79b have been recorded, none in 0.79a and 0.79c yet. A newer map version needs a new version of the recorder; until then skills, items and buffs are missing there.
 - Records Duke Lazarus, Gaia, Arcane Construct, Styrix, Kamael and the Training Dummy.
 - The live connection needs Chrome, Edge or another Chromium browser on a computer.
 - Warcraft III must not be in `C:\Program Files`: browsers refuse to open folders in there.
@@ -72,7 +72,7 @@ It records the damage of everybody in the match, and the files hold their names.
 | `sample` | one recorded fight without real names |
 | `tools` | `anonymise.py` (names out of a recording), `build_site.py` (makes `docs/index.html`), `release.py` (makes the zip) |
 
-The tables in `src/recorder/*.h` (names, formulas, which effect belongs to which item) were read from the script of map 0.78g; `map079a.h` and `map079b.h` hold the names the later maps have for the same things. The scripts that made them, and the map itself, are not included.
+The tables in `src/recorder/*.h` (names, formulas, which effect belongs to which item) were read from the script of map 0.78g; `map079a.h`, `map079b.h` and `map079c.h` hold the names the later maps have for the same things, and `maps.h` lists them. The scripts that made them, and the map itself, are not included.
 
 ## Licence
 

@@ -11,11 +11,8 @@
 #include "formulas.h"
 #include "names.h"
 #include "shared.h"
-struct NamePair { char a[4], b[4]; };       // map079a.h, map079b.h: what a later map calls something of 0.78g
-#include "map079a.h"
-#include "map079b.h"
 typedef unsigned char u8; typedef unsigned short u16; typedef unsigned int u32;
-#define VERSION "v1.1.1"
+#define VERSION "v1.1.2"
 template<class T, int N> constexpr int Count(T(&)[N]) { return N; }
 static u8* g_game; static char g_dir[MAX_PATH]; static CRITICAL_SECTION g_cs; static DWORD g_main;
 static bool g_dirty = true; struct Lock { Lock() { EnterCriticalSection(&g_cs); } ~Lock() { LeaveCriticalSection(&g_cs); } };
@@ -201,8 +198,10 @@ enum { VARS(X) V_N };
 #define X(id,name,arr) { name, arr },
 static struct { const char* name; int arr; } kVar[] = { VARS(X) };
 #undef X
-// All tables and the page use the script names of map 0.78g; later maps (the same script, scrambled anew each time) are translated where their names come in (map079a.h, map079b.h, made by make_map.py)
-static const struct MapNames { const char* ver; const NamePair* var; int nvar; const NamePair* fn; int nfn; } kMaps[] = { { "0.78g" }, { "0.79a", kVar79, Count(kVar79), kFn79, Count(kFn79) }, { "0.79b", kVar79b, Count(kVar79b), kFn79b, Count(kFn79b) } };
+// All tables and the page use the script names of map 0.78g; later maps (the same script, scrambled anew each time) are translated where their names come in (maps.h and map0*.h, made by make_map.py)
+struct NamePair { char a[4], b[4]; }; struct VarType { char name[4]; u8 type; };       // what a later map calls something of 0.78g; the type a script variable has in the running game
+struct MapNames { const char* ver; const NamePair* var; int nvar; const NamePair* fn; int nfn; };
+#include "maps.h"          // kMaps: every map version the recorder knows, and its names
 static int g_map;       // the running map: its place in kMaps
 static const char* Pair(const NamePair* t, int n, const char* s) { int a = 0, b = n - 1; while (a <= b) { int m = (a + b) / 2, c = strcmp(t[m].a, s); if (!c) return t[m].b; if (c < 0) a = m + 1; else b = m - 1; } return s; }
 static const char* VarHere(const char* s, int map) { return s[0] ? Pair(kMaps[map].var, kMaps[map].nvar, s) : s; }        // a variable of 0.78g: its name in that map
@@ -225,9 +224,9 @@ static bool Js()            // are the script variables of this game's map known
     if (!names) { names = true; struct { const char* s; int from, n; } o[] = { { n_script, V_P, 4 }, { n_source, V_Ge, 8 }, { n_item, V_JV, 6 }, { n_stat, V_E3, V_MP - V_E3 } };       // names of another map version, from the ini
         for (int i = 0; i < 4; i++) { strcpy(buf[i], o[i].s); int k = 0; for (char* s = strtok(buf[i], ", "); s && k < o[i].n; s = strtok(0, ", ")) kVar[o[i].from + k++].name = s; } kVar[V_Cb].name = n_combat; }
     __try { for (int m = 0; m < 8 && !g_vars; m++) {
-        u8* v = (u8*)list[m]; if (Bad(v, 0x28A0)) continue; void* t = *(void**)(v + 0x285C); if (Bad(t, 0x28)) continue; int fit[Count(kMaps)] = {}, best = 0; for (int k = 0; k < Count(kMaps); k++) { for (int i = 0; i < V_N; i++) { Var* x = e_find(t, VarHere(kVar[i].name, k)); fit[k] += x && (kVar[i].arr ? x->type - 9 <= 4 : x->type - 4 <= 4); } if (fit[k] > fit[best]) best = k; }
+        u8* v = (u8*)list[m]; if (Bad(v, 0x28A0)) continue; void* t = *(void**)(v + 0x285C); if (Bad(t, 0x28)) continue; int fit[Count(kMaps)] = {}, best = 0; for (int k = 0; k < Count(kMaps); k++) { for (const VarType& q : kVarType) { Var* x = e_find(t, VarHere(q.name, k)); fit[k] += x && x->type == q.type; } if (fit[k] > fit[best]) best = k; }
         g_map = best; int miss = 0; if (!e_find(t, VarHere(kVar[V_P].name, g_map)) || !e_find(t, VarHere(kVar[V_UC].name, g_map))) continue;
-        if (fit[g_map] < V_N - 1 && !n_script[0]) { static u32 said; if (said != g_gameNo + 1) { said = g_gameNo + 1; Log("script variables: this map fits none of the known ones (best %s, %d of %d): left alone", kMaps[g_map].ver, fit[g_map], V_N); } continue; }      // a known map fits completely (one name may be another in the ini: Combat); in an unknown one many names exist by chance (0.79b with those of 0.79a: 108 of 125) and would give wrong numbers
+        if (fit[g_map] < Count(kVarType) && !n_script[0]) { static u32 said; if (said != g_gameNo + 1) { said = g_gameNo + 1; Log("script variables: this map fits none of the known ones (best %s, %d of %d): left alone", kMaps[g_map].ver, fit[g_map], Count(kVarType)); } continue; }      // a known map fits completely; in an unknown one many names exist by chance, but hold something else (0.79c with those of 0.79a: 473 of 518 have the right type)
         for (int i = 0; i < V_N; i++) { Var* x = e_find(t, VarHere(kVar[i].name, g_map)); if (x && (kVar[i].arr ? x->type - 9 > 4 : x->type - 4 > 4)) { Log("script variable %s: unexpected type %u", kVar[i].name, x->type); x = 0; } if (!x) { Log("script variable %s: not found", kVar[i].name); miss++; } g_v[i] = x; }
         auto all = [](int a, int b) { for (int i = a; i <= b; i++) if (!g_v[i]) return false; return true; };
         g_vars = all(V_P, V_WP); if (!g_vars) continue; g_vmBase = v; g_codeBase = 0; g_src = all(V_Bd, V_BYr) && e_loadInt; g_items = g_src && all(V_JV, V_UY); g_stats = g_items && all(V_E3, V_AN); g_crit = g_stats && all(V_MP, V_N - 1); if (g_stats) FindNames(t);

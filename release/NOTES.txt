@@ -1,4 +1,4 @@
-﻿TWRPG Damage Meter - how it works (notes)  -  v1.1.1, 2026-12-27
+﻿TWRPG Damage Meter - how it works (notes)  -  v1.1.2, 2026-12-28
 ===============================================================
 
 How it gets into the game
@@ -152,6 +152,10 @@ Training Dummy
     memory; nothing is written to the history or the report.
 
 Version
+  1.1.2: works with map 0.79c too, and still with 0.78g, 0.79a and 0.79b. Tested: each map is recognised and
+         everything the recorder reads there is found. Real boss fights were recorded in 0.79b, not yet in 0.79a
+         or 0.79c. It recognises a map more strictly: every name it needs must exist with the right type, else
+         the map counts as unknown. The page and the damage numbers did not change.
   1.1.1: works with map 0.79b too, and still with 0.78g and 0.79a. Tested: each map is recognised and everything
          the recorder reads there is found. Not tested yet: a real boss fight in 0.79a or 0.79b.
          In a map version it does not know, it now always leaves out skills, items and buffs. Before, it could
@@ -166,9 +170,9 @@ Version
          setting now has its own .txt file. Nothing else changed.
   1.0.0: the first public version.
 
-Memory, speed, stability (measured 2026-12-26 with 1.0.1; the 0.7 MB that
-1.1.1 needs more are added)
-  - Memory of Warcraft below 2 GB: 10.7 MB, or 12.7 MB with a long history (8.4 MB of it are the recorder file
+Memory, speed, stability (measured 2026-12-26 with 1.0.1; the 0.8 MB that
+1.1.2 needs more are added)
+  - Memory of Warcraft below 2 GB: 10.8 MB, or 12.8 MB with a long history (8.5 MB of it are the recorder file
     and its tables). Above 2 GB: 8 MB for a fight, and 8 MB more for every further boss, add or dummy
     recorded at the same moment (at most eight). TWRPG itself takes about 1,930 of the lower 2,048 MB once
     the map has loaded.
@@ -185,7 +189,7 @@ Limits
   - Only players running the .mix see the meter, but they record everyone's damage.
 
 
-TWRPG 傷害統計 - 運作方式說明（v1.1.1，2026-12-27）
+TWRPG 傷害統計 - 運作方式說明（v1.1.2，2026-12-28）
 ===============================================
 
 它如何進入遊戲
@@ -297,6 +301,9 @@ TWRPG 傷害統計 - 運作方式說明（v1.1.1，2026-12-27）
     本局最多保留 20 次練習，只在記憶體中；不會寫入歷史記錄或報告。
 
 版本
+  1.1.2：也支援地圖 0.79c，並繼續支援 0.78g、0.79a 和 0.79b。已測試每個地圖都能辨識，並找到需要讀取的所有內容。
+         0.79b 已經記錄過真正的首領戰，0.79a 和 0.79c 還沒有。辨識地圖更嚴格：需要的每個名稱都必須存在且類型正確，
+         否則當作不認識的地圖。頁面和傷害數字沒有改變。
   1.1.1：也支援地圖 0.79b，並繼續支援 0.78g 和 0.79a。已測試每個地圖都能辨識，並找到需要讀取的所有內容。
          0.79a 和 0.79b 的首領戰還沒有實際測試過。遇到不認識的地圖版本時，現在一定不顯示技能、物品和 Buff；
          以前可能把新地圖當成相似的舊地圖，而顯示錯誤的數字。頁面和傷害數字沒有改變。
@@ -307,8 +314,8 @@ TWRPG 傷害統計 - 運作方式說明（v1.1.1，2026-12-27）
          其他都沒有改變。
   1.0.0：第一個公開版本。
 
-記憶體、速度與穩定性（2026-12-26 以 1.0.1 測量；已加上 1.1.1 多用的 0.7 MB）
-  - Warcraft 在 2 GB 以下的記憶體：10.7 MB，記錄很多時 12.7 MB（其中 8.4 MB 是記錄器檔案和它的表格）。2 GB 以上：每場戰鬥 8 MB，
+記憶體、速度與穩定性（2026-12-26 以 1.0.1 測量；已加上 1.1.2 多用的 0.8 MB）
+  - Warcraft 在 2 GB 以下的記憶體：10.8 MB，記錄很多時 12.8 MB（其中 8.5 MB 是記錄器檔案和它的表格）。2 GB 以上：每場戰鬥 8 MB，
     同時記錄的首領、小怪或木樁每多一個再加 8 MB（最多八個）。載入地圖後，TWRPG 本身就用掉下半部 2,048 MB 中的約 1,930 MB。
   - 時間：每次攻擊 0.04 毫秒（最長 0.5 毫秒）。七人對局中全部工作合計約佔 0.4 % 的時間。第一次需要某個物品或技能的名稱時，
     遊戲會載入它：5 毫秒，最長 28 毫秒，每個名稱只有一次。
